@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-<title>제주국제공항 3D 메타버스</title>
+<title>제주국제공항 3D 메타버스 (제62차 주기장요도 정밀반영)</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://unpkg.com/mqtt@5.3.5/dist/mqtt.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -88,7 +88,7 @@
     background: rgba(15,23,42,0.86); backdrop-filter: blur(10px);
     border: 1px solid rgba(148,163,184,0.25); padding: 6px 9px; border-radius: 999px;
     font-size: 11px; font-weight: 700; color: #f1f5f9;
-    min-width: 0; max-width: 42vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    min-width: 0; max-width: 38vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .dot-online { flex-shrink: 0; width: 7px; height: 7px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 6px #22c55e; }
   .hud-actions { display: flex; gap: 4px; pointer-events: auto; flex-shrink: 0; }
@@ -139,13 +139,13 @@
   }
   .sub-chip.active { background: #1e64dc; color: #fff; border-color: #00cdff; }
 
-  /* 4. 접이식 메뉴 드로어 */
+  /* 4. 접이식 메뉴 드로어 & 42개 주기장 정밀 파인더 모달 */
   #drawer-backdrop {
     position: fixed; inset: 0; z-index: 28; background: rgba(0,0,0,0.35); display: none;
   }
   #menu-drawer {
     position: fixed; top: 50px; right: 10px; z-index: 30;
-    width: 268px; max-width: calc(100vw - 20px); max-height: calc(100vh - 120px);
+    width: 276px; max-width: calc(100vw - 20px); max-height: calc(100vh - 120px);
     overflow-y: auto;
     background: rgba(15,23,42,0.96); backdrop-filter: blur(16px);
     border: 1px solid rgba(148,163,184,0.3); border-radius: 16px; padding: 12px;
@@ -159,7 +159,36 @@
   .drawer-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
   .drawer-grid .sub-chip { text-align: center; overflow: hidden; text-overflow: ellipsis; }
 
-  /* 5. 채팅 패널 (방향키가 사라져 더 넓고 쾌적하게 표시) */
+  /* 주기장 제62차 번호별 파인더 패널 */
+  #stand-finder-modal {
+    position: fixed; inset: 0; z-index: 58; background: rgba(0,0,0,0.62);
+    display: none; align-items: center; justify-content: center; padding: 12px;
+  }
+  .finder-box {
+    width: 100%; max-width: 440px; max-height: 82vh; overflow-y: auto;
+    background: rgba(15,23,42,0.97); border: 1px solid #38bdf8;
+    border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .finder-group-title { font-size: 11px; font-weight: 800; color: #94a3b8; margin-bottom: 4px; }
+  .stand-btn-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; }
+  .stand-num-btn {
+    padding: 6px 2px; border-radius: 7px; border: 1px solid #334155;
+    background: #1e293b; color: #facc15; font-size: 11px; font-weight: 800;
+    cursor: pointer; text-align: center;
+  }
+  .stand-num-btn:hover, .stand-num-btn:active { background: #1e64dc; color: #fff; border-color: #00cdff; }
+
+  /* 선택된 주기장 제원 정보 카드 */
+  #stand-info-card {
+    position: fixed; top: calc(50px + env(safe-area-inset-top, 0px)); left: 10px; z-index: 23;
+    max-width: 270px; background: rgba(15,23,42,0.92); backdrop-filter: blur(10px);
+    border: 1px solid #facc15; border-radius: 13px; padding: 9px 11px;
+    display: none; flex-direction: column; gap: 3px; font-size: 11px;
+  }
+  #stand-info-card h4 { color: #facc15; font-size: 12.5px; font-weight: 800; display: flex; justify-content: space-between; }
+  #stand-info-card p { color: #e2e8f0; line-height: 1.35; word-break: keep-all; }
+
+  /* 5. 채팅 패널 */
   #chat-panel {
     position: fixed;
     bottom: calc(96px + env(safe-area-inset-bottom, 0px));
@@ -178,7 +207,7 @@
     background: #1e293b; color: #fff; font-size: 12px; outline: none; user-select: text;
   }
 
-  /* 6. 센스있는 논블로킹 화면 상하좌우 터치 존 튜토리얼 & 입력 피드백 글로우 */
+  /* 6. 논블로킹 화면 상하좌우 터치 존 튜토리얼 & 입력 피드백 글로우 */
   #touch-zone-guide {
     position: fixed; inset: 0; z-index: 16; pointer-events: none;
     opacity: 0; transition: opacity 0.45s ease;
@@ -208,7 +237,6 @@
     50% { border-color: rgba(0, 205, 255, 0.9); }
   }
 
-  /* 터치 홀드 시 간섭 없이 방향만 은은하게 알려주는 엣지 인디케이터 */
   .edge-glow {
     position: fixed; z-index: 14; pointer-events: none; opacity: 0; transition: opacity 0.15s ease;
   }
@@ -218,7 +246,7 @@
   #glow-left { top: 20%; bottom: 20%; left: 0; width: 54px; background: radial-gradient(ellipse at left, rgba(0,205,255,0.34), transparent 72%); }
   #glow-right { top: 20%; bottom: 20%; right: 0; width: 54px; background: radial-gradient(ellipse at right, rgba(0,205,255,0.34), transparent 72%); }
 
-  /* 7. 관제사 업무교대(공항 직관 뷰) 전용 미니 전술 HUD */
+  /* 7. 관제사 업무교대 미니 전술 HUD */
   #atc-duty-hud {
     position: fixed;
     top: calc(48px + env(safe-area-inset-top, 0px));
@@ -231,7 +259,6 @@
     pointer-events: none; white-space: nowrap;
   }
 
-  /* 기내 창문 프레임 (시야를 더 넓고 쾌적하게 개방) */
   #window-frame {
     position: fixed; inset: 0; z-index: 15; pointer-events: none; display: none;
     background: radial-gradient(ellipse 43% 52% at 50% 50%, transparent 66%, rgba(15,23,42,0.38) 69%, #cbd5e1 72%, #94a3b8 76%, #1e293b 100%);
@@ -264,7 +291,7 @@
     #menu-drawer {
       top: auto; right: 10px; left: 10px;
       bottom: calc(56px + env(safe-area-inset-bottom, 0px));
-      width: auto; max-width: none; max-height: 56vh;
+      width: auto; max-width: none; max-height: 58vh;
       border-radius: 18px;
     }
     #chat-panel { width: calc(100vw - 20px); max-width: 260px; }
@@ -279,7 +306,7 @@
 <div id="canvas-wrap"></div>
 <div id="window-frame"></div>
 
-<!-- 화면 상하좌우 터치 피드백 글로우 & 논블로킹 튜토리얼 가이드 -->
+<!-- 화면 상하좌우 터치 피드백 글로우 & 논블로킹 튜토리얼 -->
 <div id="glow-up" class="edge-glow"></div>
 <div id="glow-down" class="edge-glow"></div>
 <div id="glow-left" class="edge-glow"></div>
@@ -296,8 +323,16 @@
 <!-- 관제사 업무교대 시 상단 전술 HUD -->
 <div id="atc-duty-hud">
   <span>🟢 RKPC TWR DUTY</span>
-  <span>RWY 07/25 ACTIVE</span>
+  <span>RWY 07/25 · 13/31</span>
   <span>WIND 070/11KT</span>
+</div>
+
+<!-- 선택된 주기장 상세 제원 카드 -->
+<div id="stand-info-card">
+  <h4><span id="sic-title">#1 주기장</span><span style="cursor:pointer;color:#94a3b8;" onclick="document.getElementById('stand-info-card').style.display='none'">✕</span></h4>
+  <p id="sic-zone"></p>
+  <p id="sic-ac" style="color:#7dd3fc;"></p>
+  <p id="sic-note" style="color:#fda4af; font-size:10.5px;"></p>
 </div>
 
 <div id="toast"></div>
@@ -306,7 +341,7 @@
 <div id="studio-screen">
   <div id="studio-header">
     <h1>✈️ JEJU AIRPORT METAVERSE</h1>
-    <p>캐릭터를 드래그해 돌려보고 제주국제공항 서버에 입장하세요</p>
+    <p>제62차 주기장요도(42개 주기장) 정밀 반영 · 드래그로 아바타 회전</p>
   </div>
 
   <div id="studio-card">
@@ -336,7 +371,8 @@
   </div>
   <div class="hud-actions">
     <button class="hud-btn" onclick="toggleChatPanel()">💬<span class="lbl-desktop"> 채팅</span></button>
-    <button class="hud-btn active" id="btn-stand-toggle" onclick="toggleStandLabels()">🏷️<span class="lbl-desktop"> 주기장</span></button>
+    <button class="hud-btn" onclick="openStandFinder()">🔢<span class="lbl-desktop"> 번호이동</span></button>
+    <button class="hud-btn active" id="btn-stand-toggle" onclick="toggleStandLabels()">🏷️<span class="lbl-desktop"> 라벨</span></button>
     <button class="hud-btn" id="btn-time" onclick="cycleTimeOfDay()">☀️</button>
     <button class="hud-btn" onclick="toggleMenuDrawer()">📋 메뉴</button>
   </div>
@@ -346,16 +382,19 @@
 <div id="drawer-backdrop" onclick="closeMenuDrawer()"></div>
 <div id="menu-drawer" class="no-scroll">
   <div class="drawer-title">
-    <span>📍 공항 구역 & 배경 이동</span>
+    <span>📍 제62차 주기장요도 구역 이동</span>
     <span style="cursor:pointer; padding:2px 6px; font-size:14px;" onclick="closeMenuDrawer()">✕</span>
   </div>
+  <button class="sub-chip" style="width:100%; background:#1e64dc; color:#fff;" onclick="closeMenuDrawer(); openStandFinder();">🔢 42개 주기장 번호별 검색 / 이동</button>
   <div class="drawer-grid">
-    <button class="sub-chip" onclick="focusCameraZone('overview')">🗺️ 공항·한라산 전경</button>
-    <button class="sub-chip" onclick="focusCameraZone('bridge')">🛫 탑승교(#1~20)</button>
-    <button class="sub-chip" onclick="focusCameraZone('cargo80')">📦 화물(#80~86)</button>
-    <button class="sub-chip" onclick="focusCameraZone('westApron')">🛩️ 서측(#30~65)</button>
-    <button class="sub-chip" onclick="focusCameraZone('kasGse')">🚜 한국공항 GSE</button>
-    <button class="sub-chip" onclick="focusCameraZone('tower')">🗼 신축 관제탑</button>
+    <button class="sub-chip" onclick="focusCameraZone('chartTop')">📐 주기장요도 평면뷰</button>
+    <button class="sub-chip" onclick="focusCameraZone('overview')">🏔️ 공항·한라산 전경</button>
+    <button class="sub-chip" onclick="focusCameraZone('domBridge')">🛫 국내탑승교(#1~13)</button>
+    <button class="sub-chip" onclick="focusCameraZone('intlBridge')">🌏 국제탑승교(#15~20)</button>
+    <button class="sub-chip" onclick="focusCameraZone('cargo80')">📦 화물청사(#80~86)</button>
+    <button class="sub-chip" onclick="focusCameraZone('remote30')">🛩️ 원격계류장(#30~65)</button>
+    <button class="sub-chip" onclick="focusCameraZone('light40')">🚁 경항공기(#40·41)</button>
+    <button class="sub-chip" onclick="focusCameraZone('tower')">🗼 신축 서측관제탑</button>
   </div>
   <div class="drawer-title" style="margin-top:4px;"><span>✈️ 실시간 항공기 운항</span></div>
   <div class="drawer-grid">
@@ -365,13 +404,24 @@
     <button class="sub-chip" onclick="spawnFlightOperation('LJ', 'takeoff'); closeMenuDrawer();">💚 진에어 이륙</button>
   </div>
   <div class="drawer-grid" style="margin-top:4px;">
-    <button class="sub-chip" onclick="showTouchTutorial(2600); closeMenuDrawer();">👆 조작 가이드 보기</button>
+    <button class="sub-chip" onclick="showTouchTutorial(2600); closeMenuDrawer();">👆 조작 가이드</button>
     <button class="sub-chip" onclick="reopenStudio()">👤 아바타 변경</button>
   </div>
   <button class="sub-chip" style="width:100%;" onclick="closeMenuDrawer(); openServerModal();">⚙️ 구글 로그인 / 서버 설정</button>
 </div>
 
-<!-- 4. 채팅 패널 -->
+<!-- 4. 제62차 42개 주기장 번호별 즉시 이동 모달 -->
+<div id="stand-finder-modal" onclick="if(event.target===this) closeStandFinder()">
+  <div class="finder-box no-scroll">
+    <div class="drawer-title">
+      <span>🔢 제주국제공항 주기장 번호별 이동 (총 42개소)</span>
+      <span style="cursor:pointer; font-size:15px;" onclick="closeStandFinder()">✕</span>
+    </div>
+    <div id="stand-finder-content" style="display:flex; flex-direction:column; gap:8px;"></div>
+  </div>
+</div>
+
+<!-- 5. 채팅 패널 -->
 <div id="chat-panel">
   <div id="chat-log" class="no-scroll"></div>
   <div class="chat-input-row">
@@ -380,7 +430,7 @@
   </div>
 </div>
 
-<!-- 5. 서브 바 & 하단 활동 모드 -->
+<!-- 6. 서브 바 & 하단 활동 모드 -->
 <div id="sub-bar-wrap">
   <div id="sub-bar" class="no-scroll"></div>
 </div>
@@ -394,7 +444,7 @@
   </div>
 </div>
 
-<!-- 6. 구글/Supabase 설정 모달 -->
+<!-- 7. 구글/Supabase 설정 모달 -->
 <div id="server-modal">
   <div class="modal-box">
     <h3>🌐 실시간 서버 & Google 로그인</h3>
@@ -410,7 +460,8 @@
 
 <script>
 // ============================================================================
-// 1. 전역 상태 & 브랜드 컬러 상수
+// 1. 전역 상태 & 제62차 주기장요도 방위 체계
+// 실제 지리 방위: 북(바다) = -Z, 남(제주시/한라산) = +Z, 서(용담동/보조활주로 13-31/화물청사) = -X, 동(도두동/콘크리트 원격계류장) = +X
 // ============================================================================
 const KAS_COLORS = {
   darkBlue: 0x051469,
@@ -425,6 +476,7 @@ let airportWorldGroup, exteriorBackdropGroup, studioGroup, interiorGroup, towerI
 let towerAtcNpc = null;
 let sunLight, ambientLight, hemiLight;
 const cityWindowMaterials = [];
+const standHitMeshes = [];
 let radarCanvases = [];
 let radarTextures = [];
 
@@ -434,10 +486,7 @@ let currentMode = 'walk';
 let currentStudioTab = 'hair';
 let standLabelsVisible = true;
 let currentInteriorFloor = 1;
-
-// 창가 좌석 모드 ('aft' = 엔진에 안 가리는 날개 뒤 명당 좌석, 'front' = 전방 비즈니스석 파노라마)
 let windowSeatPos = 'aft';
-// 관제탑 시점 모드 ('room' = 관제실 콘솔 내부 뷰, 'duty' = 관제사 업무교대 유리창 앞 공항 직관 뷰)
 let towerDutyMode = false;
 let towerZoomFov = 58;
 
@@ -485,17 +534,16 @@ const STUDIO_CATALOG = {
 
 const STANDS_DATA = [];
 const camOrbit = {
-  target: new THREE.Vector3(0, 2, 18),
+  target: new THREE.Vector3(-10, 2, 18),
   theta: 0.15,
   phi: 1.08,
-  radius: 130,
+  radius: 140,
   isDragging: false,
   lastX: 0,
   lastY: 0,
   pinchDist: 0
 };
 
-// 키보드 + 화면 상하좌우 터치 존 통합 입력 상태
 const keys = {};
 const touchZoneKeys = { up: false, down: false, left: false, right: false };
 let tutorialShownModes = {};
@@ -508,8 +556,8 @@ const gseVehicle = {
   mesh: null,
   frontLeftPivot: null,
   frontRightPivot: null,
-  x: -25,
-  z: 14,
+  x: -10,
+  z: 18,
   heading: -Math.PI / 2,
   speed: 0,
   steerAngle: 0,
@@ -520,6 +568,29 @@ const rampBuses = [];
 const activeFlights = [];
 let windowAirline = 'KE';
 let windowPlaneGroup = null;
+
+// 제62차 주기장요도 기종 범례 반환 함수
+function getStandSpecFromChart62(num) {
+  if ([1, 6, 30, 31, 32].includes(num)) {
+    return {
+      ac: 'B747-400, B777-300, A330-300 (대형기)',
+      note: num === 1 ? '※ 1번 주기장은 B747-400 주기불가' : ''
+    };
+  }
+  if ([13, 15, 20].includes(num)) {
+    return { ac: 'B747-400, B777-200, A330-300 (대형기)', note: '' };
+  }
+  if ([7, 10, 62, 63].includes(num)) {
+    return { ac: 'B767-300, A300-600 (중형기)', note: '' };
+  }
+  if ([40, 41].includes(num)) {
+    return { ac: '경항공기, 회전익항공기(헬기)', note: '※ 날개폭 16.98m 이하 항공기만 사용' };
+  }
+  return {
+    ac: 'B737-900, A321-200 이하',
+    note: num === 9 ? '※ 9번 주기장은 B737-800, A320-200 이하만 주기 가능' : ''
+  };
+}
 
 // ============================================================================
 // 2. 캔버스 텍스처 유틸 & 아바타 빌더
@@ -788,7 +859,7 @@ function attachSpeechBubble(avatarMesh, message) {
 }
 
 // ============================================================================
-// 3. 정밀 교정된 항공기 모델링 (대한항공 신도장 & 진에어 실제 도장)
+// 3. 정방향 항공기 모델링 (대한항공 신도장 & 진에어 실제 도장 + 경항공기)
 // ============================================================================
 function drawModernKoreanAirTaegeuk(ctx, cx, cy, radius) {
   ctx.save();
@@ -1147,6 +1218,29 @@ function buildDetailedAircraft(airline = 'KE', scale = 1.0) {
   return plane;
 }
 
+// #40, #41번 경항공기 주기장용 소형 프로펠러기 모델
+function buildLightPropAircraft() {
+  const g = new THREE.Group();
+  const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3 });
+  const blueMat = new THREE.MeshStandardMaterial({ color: 0x0284c7 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b });
+
+  const fuse = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.15, 6.8), whiteMat); fuse.position.y = 1.25;
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.22, 6.84), blueMat); stripe.position.y = 1.2;
+  const wing = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.14, 1.35), whiteMat); wing.position.set(0, 1.85, 0.5);
+  const hTail = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.12, 0.9), whiteMat); hTail.position.set(0, 1.35, -3.1);
+  const vTail = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.35, 1.1), blueMat); vTail.position.set(0, 1.9, -3.0);
+  const prop = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.16, 0.08), darkMat); prop.position.set(0, 1.25, 3.48);
+  g.add(fuse, stripe, wing, hTail, vTail, prop);
+
+  [[0, 2.3], [-1.1, -0.3], [1.1, -0.3]].forEach(([wx, wz]) => {
+    const w = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.18, 10), darkMat);
+    w.rotation.z = Math.PI / 2; w.position.set(wx, 0.26, wz);
+    g.add(w);
+  });
+  return g;
+}
+
 // ============================================================================
 // 4. 한국공항(KAS) 지상조업 장비 & 대한항공 리모트 버스
 // ============================================================================
@@ -1304,49 +1398,6 @@ function buildControllableGSETractor() {
   airportWorldGroup.add(g);
 }
 
-function buildStaticGSEAndKasCenter() {
-  const gseGroup = new THREE.Group();
-
-  const kasBldg = new THREE.Group();
-  kasBldg.position.set(-132, 0, 38);
-  const wall = new THREE.Mesh(new THREE.BoxGeometry(34, 9.5, 18), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 }));
-  wall.position.y = 4.75;
-  const topBand = new THREE.Mesh(new THREE.BoxGeometry(34.4, 1.4, 18.4), new THREE.MeshStandardMaterial({ color: KAS_COLORS.darkBlue }));
-  topBand.position.y = 9.2;
-  const facadeSign = new THREE.Mesh(new THREE.PlaneGeometry(22, 3.2), new THREE.MeshBasicMaterial({ map: createHanjinSupergraphicTexture('한국공항', 'GSE 정비·조업센터') }));
-  facadeSign.rotation.y = Math.PI; facadeSign.position.set(0, 6.6, -9.08);
-  kasBldg.add(wall, topBand, facadeSign);
-
-  [-9, 0, 9].forEach((dx) => {
-    const door = new THREE.Mesh(new THREE.PlaneGeometry(6.2, 4.4), new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.5, side: THREE.DoubleSide }));
-    door.position.set(dx, 2.2, -9.05);
-    kasBldg.add(door);
-  });
-  gseGroup.add(kasBldg);
-
-  const tow1 = buildKasTowTractor(); tow1.position.set(58, 0, 12); tow1.rotation.y = Math.PI;
-  const tow2 = buildKasTowTractor(); tow2.position.set(-114, 0, 12); tow2.rotation.y = Math.PI;
-  const loader1 = buildKasUldLoader(); loader1.position.set(15, 0, 2);
-  const loaderCargo = buildKasUldLoader(); loaderCargo.position.set(218, 0, -4); loaderCargo.rotation.y = Math.PI / 2;
-  const van1 = buildKasSupergraphicVan(); van1.position.set(-118, 0, 24); van1.rotation.y = Math.PI / 2;
-  const van2 = buildKasSupergraphicVan(); van2.position.set(92, 0, 21); van2.rotation.y = -Math.PI / 2;
-  gseGroup.add(tow1, tow2, loader1, loaderCargo, van1, van2);
-
-  for (let i = 0; i < 4; i++) {
-    const uld = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.1, 2.6), new THREE.MeshStandardMaterial({ color: i % 2 === 0 ? 0x0097dc : 0xe2e8f0, metalness: 0.35 }));
-    uld.position.set(228, 1.15, -6 + i * 11);
-    const dolly = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.25, 2.8), new THREE.MeshStandardMaterial({ color: KAS_COLORS.melonYellow }));
-    dolly.position.set(228, 0.15, -6 + i * 11);
-    gseGroup.add(uld, dolly);
-  }
-  const kasWorker = buildCustomAvatar({ nickname: '한국공항 조업반장', hair: 'cap', face: 'cool', outfit: 'kas_gse', acc: 'headset', showTag: false });
-  kasWorker.position.set(223, 0, 10);
-  kasWorker.rotation.y = -Math.PI / 2;
-  gseGroup.add(kasWorker);
-
-  airportWorldGroup.add(gseGroup);
-}
-
 // ============================================================================
 // 5. 공항 외부 배경 (외곽 펜스 · 제1검문소 · 제주시 도심 빌딩 · 완만한 한라산 원경)
 // ============================================================================
@@ -1355,19 +1406,18 @@ function buildAirportExteriorBackdrop() {
   cityWindowMaterials.length = 0;
 
   const fenceMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.6, roughness: 0.4, transparent: true, opacity: 0.65 });
-  const leftFence = new THREE.Mesh(new THREE.BoxGeometry(240, 2.6, 0.25), fenceMat); leftFence.position.set(-155, 1.3, 76);
-  const rightFence = new THREE.Mesh(new THREE.BoxGeometry(250, 2.6, 0.25), fenceMat); rightFence.position.set(160, 1.3, 76);
+  const leftFence = new THREE.Mesh(new THREE.BoxGeometry(260, 2.6, 0.25), fenceMat); leftFence.position.set(-185, 1.3, 82);
+  const rightFence = new THREE.Mesh(new THREE.BoxGeometry(260, 2.6, 0.25), fenceMat); rightFence.position.set(170, 1.3, 82);
   exteriorBackdropGroup.add(leftFence, rightFence);
 
+  // 제1검문소 (화물터미널/국내선 서측 진입로 위치 반영)
   const guardBox = new THREE.Mesh(new THREE.BoxGeometry(6.5, 3.6, 4.5), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }));
-  guardBox.position.set(32, 1.8, 76);
+  guardBox.position.set(-155, 1.8, 82);
   const guardRoof = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.5, 5.2), new THREE.MeshStandardMaterial({ color: KAS_COLORS.darkBlue }));
-  guardRoof.position.set(32, 3.85, 76);
-  const guardSign = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 1.1), new THREE.MeshBasicMaterial({ map: makeTextCanvasTexture('제1검문소 SECURITY GATE', '#051469', '#ffffff', 256, 64, 24) }));
-  guardSign.position.set(32, 2.9, 78.3);
-  const boomBar = new THREE.Mesh(new THREE.BoxGeometry(8.5, 0.18, 0.18), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
-  boomBar.position.set(24, 1.3, 76);
-  exteriorBackdropGroup.add(guardBox, guardRoof, guardSign, boomBar);
+  guardRoof.position.set(-155, 3.85, 82);
+  const guardSign = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 1.1), new THREE.MeshBasicMaterial({ map: makeTextCanvasTexture('제1검문소 GATE 1', '#051469', '#ffffff', 256, 64, 24) }));
+  guardSign.position.set(-155, 2.9, 84.3);
+  exteriorBackdropGroup.add(guardBox, guardRoof, guardSign);
 
   const cityWinMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, emissive: 0x000000, roughness: 0.3, metalness: 0.5 });
   cityWindowMaterials.push(cityWinMat);
@@ -1375,7 +1425,7 @@ function buildAirportExteriorBackdrop() {
   const bldgColors = [0xcbd5e1, 0x94a3b8, 0xdbeafe, 0xe2e8f0, 0x64748b];
   for (let i = 0; i < 38; i++) {
     const bx = -360 + i * 19.5 + (i % 3) * 4;
-    const bz = 128 + (i % 4) * 24;
+    const bz = 135 + (i % 4) * 24;
     const bw = 12 + (i % 4) * 3.5;
     const bd = 11 + (i % 3) * 3.5;
     const bh = 14 + ((i * 17) % 26);
@@ -1390,12 +1440,12 @@ function buildAirportExteriorBackdrop() {
   const glassTowerMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.18, metalness: 0.75 });
   [-11, 11].forEach((ox) => {
     const twin = new THREE.Mesh(new THREE.BoxGeometry(16, 66, 12), glassTowerMat);
-    twin.position.set(-45 + ox, 33, 245);
+    twin.position.set(-45 + ox, 33, 250);
     twin.rotation.y = ox < 0 ? 0.12 : -0.12;
     exteriorBackdropGroup.add(twin);
   });
   const podiumTwin = new THREE.Mesh(new THREE.BoxGeometry(44, 14, 20), glassTowerMat);
-  podiumTwin.position.set(-45, 7, 245);
+  podiumTwin.position.set(-45, 7, 250);
   exteriorBackdropGroup.add(podiumTwin);
 
   const hallaGeo = new THREE.PlaneGeometry(1650, 420, 96, 28);
@@ -1415,7 +1465,7 @@ function buildAirportExteriorBackdrop() {
   hallaGeo.computeVertexNormals();
 
   const hallaMesh = new THREE.Mesh(hallaGeo, new THREE.MeshStandardMaterial({ color: 0x3b6e5c, roughness: 0.92 }));
-  hallaMesh.position.set(10, -0.5, 540);
+  hallaMesh.position.set(10, -0.5, 550);
   exteriorBackdropGroup.add(hallaMesh);
 
   airportWorldGroup.add(exteriorBackdropGroup);
@@ -1424,6 +1474,9 @@ function buildAirportExteriorBackdrop() {
 // ============================================================================
 // 6. 신축 서측 관제탑 + 실시간 레이더 모니터 & 관제사 업무교대 시점
 // ============================================================================
+const TOWER_POS = { x: -242, z: 48 };
+const TOWER_CAB_WORLD = { x: -248, y: 44.4, z: 48 };
+
 function createLiveRadarCanvas() {
   const cv = document.createElement('canvas');
   cv.width = 256; cv.height = 192;
@@ -1448,8 +1501,9 @@ function updateRadarScreens(elapsed) {
       ctx.lineWidth = 1.2;
       [24, 48, 72].forEach((rad) => { ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2); ctx.stroke(); });
       ctx.strokeStyle = '#00cdff'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(cx - 50, cy); ctx.lineTo(cx + 50, cy); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(cx + 12, cy - 22); ctx.lineTo(cx + 34, cy + 28); ctx.stroke();
+      // 실제 제주공항 활주로 레이더 벡터 (07/25 동서 + 서측 13/31 교차!)
+      ctx.beginPath(); ctx.moveTo(cx - 52, cy); ctx.lineTo(cx + 52, cy); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx - 42, cy - 30); ctx.lineTo(cx - 18, cy + 26); ctx.stroke();
 
       const grad = ctx.createRadialGradient(cx, cy, 2, cx, cy, r);
       grad.addColorStop(0, 'rgba(16, 185, 129, 0.55)');
@@ -1469,21 +1523,21 @@ function updateRadarScreens(elapsed) {
       ctx.fillText('JNA312', b2x + 6, cy - 25);
 
       ctx.fillStyle = '#00cdff'; ctx.font = 'bold 11px monospace';
-      ctx.fillText('RKPC TWR ASR | RWY 07', 12, 16);
+      ctx.fillText('RKPC TWR ASR | RWY 07/25', 12, 16);
     } else {
       ctx.fillStyle = '#071c24'; ctx.fillRect(8, 8, 240, 176);
       ctx.fillStyle = '#00cdff'; ctx.font = 'bold 12px monospace';
-      ctx.fillText('JEJU TWR FLIGHT STRIPS', 16, 26);
+      ctx.fillText('JEJU TWR STANDS (62ND)', 16, 26);
       ctx.strokeStyle = '#0e7490'; ctx.strokeRect(14, 34, 228, 36);
       ctx.fillStyle = '#4ade80'; ctx.font = '11px monospace';
-      ctx.fillText('▶ KAL1234 B738 | RWY07 CLR LAND', 20, 56);
+      ctx.fillText('▶ KAL1234 B739 | STAND #6 IN', 20, 56);
       ctx.strokeRect(14, 76, 228, 36);
       ctx.fillStyle = '#fde047';
-      ctx.fillText('▶ JNA312  B738 | STAND #18 PARK', 20, 98);
+      ctx.fillText('▶ JNA312  B738 | STAND #17 PUSH', 20, 98);
       ctx.fillStyle = '#94a3b8';
-      ctx.fillText('WIND: 070 / 11KT  VIS: 10KM', 18, 138);
+      ctx.fillText('CARGO #82~86 : NORMAL OPS', 18, 138);
       ctx.fillStyle = '#00cdff';
-      ctx.fillText('QNH : 1016 hPa    TEMP: 19°C', 18, 158);
+      ctx.fillText('REMOTE #30~65: ACTIVE', 18, 158);
     }
     radarTextures[idx].needsUpdate = true;
   });
@@ -1491,7 +1545,7 @@ function updateRadarScreens(elapsed) {
 
 function buildNewWestControlTowerAndInterior() {
   const twGroup = new THREE.Group();
-  twGroup.position.set(-195, 0, 48);
+  twGroup.position.set(TOWER_POS.x, 0, TOWER_POS.z);
 
   const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 });
   const baseGrayMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.5 });
@@ -1525,7 +1579,7 @@ function buildNewWestControlTowerAndInterior() {
   airportWorldGroup.add(twGroup);
 
   towerInteriorGroup = new THREE.Group();
-  towerInteriorGroup.position.set(-201, 44.4, 48);
+  towerInteriorGroup.position.set(TOWER_CAB_WORLD.x, TOWER_CAB_WORLD.y, TOWER_CAB_WORLD.z);
 
   const floorDisk = new THREE.Mesh(new THREE.CylinderGeometry(7.0, 7.0, 0.25, 24), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 }));
   const ceilingRing = new THREE.Mesh(new THREE.TorusGeometry(6.6, 0.45, 10, 24), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
@@ -1582,153 +1636,391 @@ function buildNewWestControlTowerAndInterior() {
 }
 
 // ============================================================================
-// 7. 제주국제공항 월드 및 제62차 주기장 42개소 정밀 배치
+// 7. 제62차 주기장요도 & 위성지도 1:1 정밀 배치 (42개 전체 주기장 · V자 터미널 · 서측 보조활주로/화물청사)
 // ============================================================================
+function addTaxiwaySegment(x1, z1, x2, z2, width, mat, y = 0.024) {
+  const dx = x2 - x1;
+  const dz = z2 - z1;
+  const len = Math.hypot(dx, dz);
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, len), mat);
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.rotation.z = Math.atan2(dx, dz);
+  mesh.position.set((x1 + x2) / 2, y, (z1 + z2) / 2);
+  airportWorldGroup.add(mesh);
+
+  // 유도로 황색 중심선
+  const line = new THREE.Mesh(new THREE.PlaneGeometry(0.32, len - 2), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
+  line.rotation.x = -Math.PI / 2;
+  line.rotation.z = Math.atan2(dx, dz);
+  line.position.set((x1 + x2) / 2, y + 0.008, (z1 + z2) / 2);
+  airportWorldGroup.add(line);
+}
+
 function buildAirportWorld() {
   airportWorldGroup = new THREE.Group();
   standLabelGroup = new THREE.Group();
   airportWorldGroup.add(standLabelGroup);
+  standHitMeshes.length = 0;
 
-  const sea = new THREE.Mesh(new THREE.PlaneGeometry(2400, 900), new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.25 }));
-  sea.rotation.x = -Math.PI / 2; sea.position.set(0, -0.45, -610);
-  const seawall = new THREE.Mesh(new THREE.BoxGeometry(1400, 1.4, 5), new THREE.MeshStandardMaterial({ color: 0x475569 }));
-  seawall.position.set(0, 0.1, -162);
-  const land = new THREE.Mesh(new THREE.PlaneGeometry(2200, 1100), new THREE.MeshStandardMaterial({ color: 0x3f6a3e, roughness: 0.95 }));
-  land.rotation.x = -Math.PI / 2; land.position.set(0, -0.05, 385);
+  // 1) 제주 북측 해안(-Z) 및 공항 대지
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(2600, 900), new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.25 }));
+  sea.rotation.x = -Math.PI / 2; sea.position.set(0, -0.45, -620);
+  const seawall = new THREE.Mesh(new THREE.BoxGeometry(1500, 1.4, 5), new THREE.MeshStandardMaterial({ color: 0x475569 }));
+  seawall.position.set(0, 0.1, -172);
+  const land = new THREE.Mesh(new THREE.PlaneGeometry(2400, 1150), new THREE.MeshStandardMaterial({ color: 0x3f6a3e, roughness: 0.95 }));
+  land.rotation.x = -Math.PI / 2; land.position.set(0, -0.05, 400);
   airportWorldGroup.add(sea, seawall, land);
 
   const rwyMat = new THREE.MeshStandardMaterial({ color: 0x272e3a, roughness: 0.85 });
-  const mainRwy = new THREE.Mesh(new THREE.PlaneGeometry(620, 24), rwyMat);
-  mainRwy.rotation.x = -Math.PI / 2; mainRwy.position.set(0, 0.03, -115);
+  const taxiMat = new THREE.MeshStandardMaterial({ color: 0x343d4b, roughness: 0.85 });
+
+  // 2) 주활주로 07/25 (3,180m x 45m -> x = -320[07 용담삼동] ~ +320[25 도두일동], z = -124)
+  const mainRwy = new THREE.Mesh(new THREE.PlaneGeometry(650, 22), rwyMat);
+  mainRwy.rotation.x = -Math.PI / 2; mainRwy.position.set(0, 0.032, -124);
   airportWorldGroup.add(mainRwy);
 
-  for (let x = -275; x <= 275; x += 18) {
-    const dash = new THREE.Mesh(new THREE.PlaneGeometry(9, 0.6), new THREE.MeshBasicMaterial({ color: 0xf8fafc }));
-    dash.rotation.x = -Math.PI / 2; dash.position.set(x, 0.05, -115);
+  for (let x = -290; x <= 290; x += 18) {
+    const dash = new THREE.Mesh(new THREE.PlaneGeometry(9, 0.55), new THREE.MeshBasicMaterial({ color: 0xf8fafc }));
+    dash.rotation.x = -Math.PI / 2; dash.position.set(x, 0.05, -124);
     airportWorldGroup.add(dash);
   }
-  const num07 = new THREE.Mesh(new THREE.PlaneGeometry(12, 10), new THREE.MeshBasicMaterial({ map: makeTextCanvasTexture('07', null, '#ffffff'), transparent: true }));
-  num07.rotation.x = -Math.PI / 2; num07.rotation.z = -Math.PI / 2; num07.position.set(-292, 0.06, -115);
-  const num25 = new THREE.Mesh(new THREE.PlaneGeometry(12, 10), new THREE.MeshBasicMaterial({ map: makeTextCanvasTexture('25', null, '#ffffff'), transparent: true }));
-  num25.rotation.x = -Math.PI / 2; num25.rotation.z = Math.PI / 2; num25.position.set(292, 0.06, -115);
+  const num07 = new THREE.Mesh(new THREE.PlaneGeometry(11, 9), new THREE.MeshBasicMaterial({ map: makeTextCanvasTexture('07', null, '#ffffff'), transparent: true }));
+  num07.rotation.x = -Math.PI / 2; num07.rotation.z = -Math.PI / 2; num07.position.set(-308, 0.055, -124);
+  const num25 = new THREE.Mesh(new THREE.PlaneGeometry(11, 9), new THREE.MeshBasicMaterial({ map: makeTextCanvasTexture('25', null, '#ffffff'), transparent: true }));
+  num25.rotation.x = -Math.PI / 2; num25.rotation.z = Math.PI / 2; num25.position.set(308, 0.055, -124);
   airportWorldGroup.add(num07, num25);
 
-  [-325, 325].forEach((jx) => {
+  // 양 끝 JEJU 잔디 마킹 (위성사진 완벽 재현)
+  [-342, 342].forEach((jx) => {
     const jejuSign = new THREE.Mesh(new THREE.PlaneGeometry(24, 10), new THREE.MeshBasicMaterial({ map: makeTextCanvasTexture('JEJU', '#2f5d34', '#f8fafc', 256, 96, 62) }));
-    jejuSign.rotation.x = -Math.PI / 2; jejuSign.position.set(jx, 0.02, -115);
+    jejuSign.rotation.x = -Math.PI / 2; jejuSign.position.set(jx, 0.02, -124);
     airportWorldGroup.add(jejuSign);
   });
 
-  const taxiMat = new THREE.MeshStandardMaterial({ color: 0x333c4a, roughness: 0.85 });
-  const parallelTwy = new THREE.Mesh(new THREE.PlaneGeometry(600, 13), taxiMat);
-  parallelTwy.rotation.x = -Math.PI / 2; parallelTwy.position.set(0, 0.025, -78);
-  airportWorldGroup.add(parallelTwy);
-
-  [-285, -180, -85, -15, 55, 145, 285].forEach((tx, idx) => {
-    const conn = new THREE.Mesh(new THREE.PlaneGeometry(10, 42), taxiMat);
-    conn.rotation.x = -Math.PI / 2; conn.rotation.z = (idx > 1 && idx < 5) ? 0.42 : 0;
-    conn.position.set(tx, 0.022, -96);
-    airportWorldGroup.add(conn);
+  // 3) 평행유도로 P (3,180m x 30m, z = -88) 및 고속탈출/연결유도로 P1 ~ P13 (동측 P1 -> 서측 P13 요도 순번 반영!)
+  addTaxiwaySegment(-312, -88, 312, -88, 12, taxiMat, 0.026);
+  const pExits = [
+    { name: 'P1', x1: 308, x2: 308 },
+    { name: 'P2', x1: 268, x2: 268 },
+    { name: 'P3', x1: 215, x2: 185 },
+    { name: 'P4', x1: 150, x2: 112 },
+    { name: 'P5', x1: 82,  x2: 45 },
+    { name: 'P6', x1: 15,  x2: 15 },
+    { name: 'P7', x1: -35, x2: 5 },
+    { name: 'P8', x1: -85, x2: -52 },
+    { name: 'P9', x1: -135, x2: -135 },
+    { name: 'P10', x1: -182, x2: -182 },
+    { name: 'P11', x1: -230, x2: -230 },
+    { name: 'P12', x1: -272, x2: -272 },
+    { name: 'P13', x1: -308, x2: -308 }
+  ];
+  pExits.forEach((p) => {
+    addTaxiwaySegment(p.x1, -124, p.x2, -88, 9, taxiMat, 0.025);
+    const pSign = new THREE.Mesh(
+      new THREE.PlaneGeometry(4.2, 2.2),
+      new THREE.MeshBasicMaterial({ map: makeTextCanvasTexture(p.name, '#eab308', '#0f172a', 96, 48, 30) })
+    );
+    pSign.rotation.x = -Math.PI / 2;
+    pSign.position.set(p.x2 + 4, 0.04, -93);
+    airportWorldGroup.add(pSign);
   });
 
-  [-255, 250].forEach((dx) => {
-    const deice = new THREE.Mesh(new THREE.PlaneGeometry(26, 16), new THREE.MeshStandardMaterial({ color: 0x3b495e }));
-    deice.rotation.x = -Math.PI / 2; deice.position.set(dx, 0.028, -62);
-    const lbl = new THREE.Mesh(new THREE.PlaneGeometry(18, 6), new THREE.MeshBasicMaterial({ map: makeTextCanvasTexture('DE-ICING', null, '#00cdff', 256, 64, 38), transparent: true }));
-    lbl.rotation.x = -Math.PI / 2; lbl.position.set(dx, 0.04, -62);
+  // 4) 보조활주로 13/31 (1,900m x 45m — 실제처럼 서측 용담동 쪽에서 주활주로 서측부를 비스듬히 교차!)
+  // 31 시단(북북서, 용담삼동 해안 안쪽): (-236, -158) -> 주활주로(-219, -124) 교차 -> 13 시단(남남동, 화물청사 서편): (-136, +62)
+  const auxX1 = -236, auxZ1 = -158;
+  const auxX2 = -136, auxZ2 = 62;
+  const auxLen = Math.hypot(auxX2 - auxX1, auxZ2 - auxZ1);
+  const auxAngle = Math.atan2(auxX2 - auxX1, auxZ2 - auxZ1);
+  const auxRwy = new THREE.Mesh(new THREE.PlaneGeometry(18, auxLen), rwyMat);
+  auxRwy.rotation.x = -Math.PI / 2;
+  auxRwy.rotation.z = auxAngle;
+  auxRwy.position.set((auxX1 + auxX2) / 2, 0.03, (auxZ1 + auxZ2) / 2);
+  airportWorldGroup.add(auxRwy);
+
+  // 보조활주로 13 시단(남동단) 격리주기위치 및 Run-Up 패드 & 동편 평행유도로 E1/E2
+  addTaxiwaySegment(-214, -148, -118, 56, 9.5, taxiMat, 0.025);
+  const runUpPad = new THREE.Mesh(new THREE.CircleGeometry(11, 20), taxiMat);
+  runUpPad.rotation.x = -Math.PI / 2;
+  runUpPad.position.set(-130, 0.028, 54);
+  airportWorldGroup.add(runUpPad);
+
+  // De-Icing Pad (동/서 제빙장 패드)
+  [[-285, -72], [272, -72]].forEach(([dx, dz]) => {
+    const deice = new THREE.Mesh(new THREE.PlaneGeometry(26, 14), new THREE.MeshStandardMaterial({ color: 0x3b495e }));
+    deice.rotation.x = -Math.PI / 2; deice.position.set(dx, 0.028, dz);
+    const lbl = new THREE.Mesh(new THREE.PlaneGeometry(17, 5), new THREE.MeshBasicMaterial({ map: makeTextCanvasTexture('DE-ICING PAD', null, '#00cdff', 256, 64, 32), transparent: true }));
+    lbl.rotation.x = -Math.PI / 2; lbl.position.set(dx, 0.04, dz);
     airportWorldGroup.add(deice, lbl);
   });
 
-  const auxLen = 258;
-  const auxAngle = Math.atan2(185 - 70, 88 - (-142));
-  const auxRwy = new THREE.Mesh(new THREE.PlaneGeometry(20, auxLen), rwyMat);
-  auxRwy.rotation.x = -Math.PI / 2; auxRwy.rotation.z = auxAngle; auxRwy.position.set(127.5, 0.026, -27);
-  const eastTwy = new THREE.Mesh(new THREE.PlaneGeometry(10, auxLen - 16), taxiMat);
-  eastTwy.rotation.x = -Math.PI / 2; eastTwy.rotation.z = auxAngle; eastTwy.position.set(148, 0.024, -22);
-  airportWorldGroup.add(auxRwy, eastTwy);
+  // 5) 계류장(Apron) 구역별 바닥 포장 (위성사진 색감 + 제62차 요도 구획 1:1 반영!)
+  // 5-A. 동측 원격 계류장 (요도 명칭 'West Apron' / 위성사진 도두이동 밝은 회백색 콘크리트 계류장: #30~37, #51~57, #60~65, #40~41)
+  const concreteApron = new THREE.Mesh(
+    new THREE.PlaneGeometry(168, 92),
+    new THREE.MeshStandardMaterial({ color: 0xa1a9b4, roughness: 0.8 })
+  );
+  concreteApron.rotation.x = -Math.PI / 2;
+  concreteApron.position.set(112, 0.02, -31);
+  airportWorldGroup.add(concreteApron);
 
-  const centralApron = new THREE.Mesh(new THREE.PlaneGeometry(185, 92), new THREE.MeshStandardMaterial({ color: 0x3b4252, roughness: 0.85 }));
-  centralApron.rotation.x = -Math.PI / 2; centralApron.position.set(8, 0.02, -24);
-  const westApron = new THREE.Mesh(new THREE.PlaneGeometry(155, 96), new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.82 }));
-  westApron.rotation.x = -Math.PI / 2; westApron.position.set(-162, 0.022, -24);
-  const cargoApron = new THREE.Mesh(new THREE.PlaneGeometry(88, 118), new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.85 }));
-  cargoApron.rotation.x = -Math.PI / 2; cargoApron.position.set(215, 0.022, 22);
-  const serviceRoad = new THREE.Mesh(new THREE.PlaneGeometry(310, 4.2), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
-  serviceRoad.rotation.x = -Math.PI / 2; serviceRoad.position.set(35, 0.03, 17);
-  airportWorldGroup.add(centralApron, westApron, cargoApron, serviceRoad);
+  // G1 ~ G4 진입 유도로 (평행유도로 P -> 콘크리트 원격계류장 연결)
+  [48, 92, 136, 180].forEach((gx, idx) => {
+    addTaxiwaySegment(gx, -88, gx, -74, 9, taxiMat, 0.025);
+    const gLbl = new THREE.Mesh(new THREE.PlaneGeometry(4, 2.2), new THREE.MeshBasicMaterial({ map: makeTextCanvasTexture('G' + (idx + 1), '#1e293b', '#facc15', 96, 48, 30) }));
+    gLbl.rotation.x = -Math.PI / 2; gLbl.position.set(gx, 0.04, -81);
+    airportWorldGroup.add(gLbl);
+  });
 
+  // 5-B. 중앙·서측 여객터미널 계류장 (요도 명칭 'East Apron' / 위성사진 진회색 아스팔트 계류장: #1~#20 & #80~#81)
+  const terminalApron = new THREE.Mesh(
+    new THREE.PlaneGeometry(182, 98),
+    new THREE.MeshStandardMaterial({ color: 0x3b4252, roughness: 0.85 })
+  );
+  terminalApron.rotation.x = -Math.PI / 2;
+  terminalApron.position.set(-60, 0.019, -26);
+  airportWorldGroup.add(terminalApron);
+
+  // 5-C. 화물청사 계류장 (Cargo Apron — 보조활주로 13/31 동편 & 주황 지붕 화물터미널 바로 앞: #82~#86 5개소!)
+  const cargoApron = new THREE.Mesh(
+    new THREE.PlaneGeometry(66, 86),
+    new THREE.MeshStandardMaterial({ color: 0x525b6c, roughness: 0.84 })
+  );
+  cargoApron.rotation.x = -Math.PI / 2;
+  cargoApron.position.set(-128, 0.021, 24);
+  cargoApron.rotation.z = auxAngle;
+  airportWorldGroup.add(cargoApron);
+
+  // 6) 실제 꺾임(V자/L자 컨코스)을 반영한 제주국제공항 여객터미널 & 주황 지붕 화물터미널 건물
   const bodyMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.5 });
   const glassMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.15, metalness: 0.6, transparent: true, opacity: 0.72 });
   const tealRoofMat = new THREE.MeshStandardMaterial({ color: 0x0d9488, roughness: 0.45 });
 
-  const mainBody = new THREE.Mesh(new THREE.BoxGeometry(164, 15, 28), bodyMat); mainBody.position.set(5, 7.5, 36);
-  const mainGlass = new THREE.Mesh(new THREE.BoxGeometry(160, 10, 29), glassMat); mainGlass.position.set(5, 8, 36);
-  const mainRoof = new THREE.Mesh(new THREE.BoxGeometry(168, 2.2, 31), tealRoofMat); mainRoof.position.set(5, 15.8, 36);
-  const floor4 = new THREE.Mesh(new THREE.BoxGeometry(92, 5.5, 18), glassMat); floor4.position.set(0, 19.2, 33);
-  const roof4 = new THREE.Mesh(new THREE.BoxGeometry(96, 1.4, 20), tealRoofMat); roof4.position.set(0, 22.4, 33);
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(46, 5.5), new THREE.MeshBasicMaterial({ map: makeTextCanvasTexture('제주국제공항 JEJU INTL AIRPORT', '#051469', '#00cdff', 512, 64, 30) }));
-  sign.position.set(0, 17.5, 50.6);
-  const road = new THREE.Mesh(new THREE.PlaneGeometry(340, 18), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
-  road.rotation.x = -Math.PI / 2; road.position.set(0, 0.03, 64);
-  airportWorldGroup.add(mainBody, mainGlass, mainRoof, floor4, roof4, sign, road);
+  // 국내선 직선 컨코스 (동측 #1[x=+20] ~ 중앙 #13[x=-74], 에어사이드 전면 z=+17)
+  const domWing = new THREE.Mesh(new THREE.BoxGeometry(108, 14.5, 24), bodyMat); domWing.position.set(-26, 7.25, 29);
+  const domGlass = new THREE.Mesh(new THREE.BoxGeometry(105, 9.5, 25), glassMat); domGlass.position.set(-26, 7.8, 29);
+  const domRoof = new THREE.Mesh(new THREE.BoxGeometry(110, 2.0, 26.5), tealRoofMat); domRoof.position.set(-26, 15.2, 29);
+  airportWorldGroup.add(domWing, domGlass, domRoof);
 
-  for (let px = -60; px <= 60; px += 24) {
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.42, 6.2, 8), new THREE.MeshStandardMaterial({ color: 0x78350f }));
-    trunk.position.set(px, 3.1, 53);
-    const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(1.9, 0), new THREE.MeshStandardMaterial({ color: 0x15803d }));
-    crown.scale.y = 0.6; crown.position.set(px, 6.4, 53);
+  // 중앙 4층 식당가(플레이팅) 전망 펜트하우스 & 랜드사이드 메인 홀
+  const centerHub = new THREE.Mesh(new THREE.BoxGeometry(74, 5.2, 18), glassMat); centerHub.position.set(-42, 18.6, 31);
+  const centerRoof = new THREE.Mesh(new THREE.BoxGeometry(78, 1.3, 20), tealRoofMat); centerRoof.position.set(-42, 21.6, 31);
+  const mainSign = new THREE.Mesh(new THREE.PlaneGeometry(44, 5.0), new THREE.MeshBasicMaterial({ map: makeTextCanvasTexture('제주국제공항 JEJU INTL AIRPORT', '#051469', '#00cdff', 512, 64, 30) }));
+  mainSign.position.set(-36, 17.2, 43.2);
+  airportWorldGroup.add(centerHub, centerRoof, mainSign);
+
+  // 서측 사선 국제선 컨코스 (#15 ~ #20 구간: 위성사진처럼 남서쪽으로 26도 꺾여 내려가는 청록 지붕 윙!)
+  const intlGroup = new THREE.Group();
+  intlGroup.position.set(-100, 0, 39);
+  intlGroup.rotation.y = 0.44; // 남서향 꺾임
+  const intlBody = new THREE.Mesh(new THREE.BoxGeometry(62, 14.5, 22), bodyMat); intlBody.position.y = 7.25;
+  const intlGlass = new THREE.Mesh(new THREE.BoxGeometry(59, 9.5, 23), glassMat); intlGlass.position.y = 7.8;
+  const intlRoof = new THREE.Mesh(new THREE.BoxGeometry(64, 2.0, 24.5), tealRoofMat); intlRoof.position.y = 15.2;
+  intlGroup.add(intlBody, intlGlass, intlRoof);
+  airportWorldGroup.add(intlGroup);
+
+  // 화물터미널 (위성사진 주황색 긴 지붕 — 국제선 컨코스 남서편, 보조활주로 동편 화물계류장 #82~86 바로 뒤!)
+  const cargoBldg = new THREE.Group();
+  cargoBldg.position.set(-104, 0, 42);
+  cargoBldg.rotation.y = -auxAngle;
+  const cWall = new THREE.Mesh(new THREE.BoxGeometry(18, 10.5, 64), new THREE.MeshStandardMaterial({ color: 0xcbd5e1 })); cWall.position.set(16, 5.25, 14);
+  const cRoof = new THREE.Mesh(new THREE.BoxGeometry(20, 1.6, 66), new THREE.MeshStandardMaterial({ color: 0xea580c })); cRoof.position.set(16, 11.2, 14);
+  const cSign = new THREE.Mesh(new THREE.PlaneGeometry(34, 4.5), new THREE.MeshBasicMaterial({ map: makeTextCanvasTexture('화물터미널 CARGO TERMINAL', '#9a3412', '#ffffff', 512, 64, 32) }));
+  cSign.rotation.y = -Math.PI / 2; cSign.position.set(6.8, 8.2, 14);
+  cargoBldg.add(cWall, cRoof, cSign);
+  airportWorldGroup.add(cargoBldg);
+
+  // 랜드사이드 전면 도로 & 주차장 & 제주 야자수
+  const road = new THREE.Mesh(new THREE.PlaneGeometry(360, 16), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+  road.rotation.x = -Math.PI / 2; road.position.set(-20, 0.03, 66);
+  airportWorldGroup.add(road);
+  for (let px = -90; px <= 50; px += 24) {
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.42, 6.0, 8), new THREE.MeshStandardMaterial({ color: 0x78350f }));
+    trunk.position.set(px, 3.0, 55);
+    const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(1.85, 0), new THREE.MeshStandardMaterial({ color: 0x15803d }));
+    crown.scale.y = 0.6; crown.position.set(px, 6.2, 55);
     airportWorldGroup.add(trunk, crown);
   }
 
-  const cargoWall = new THREE.Mesh(new THREE.BoxGeometry(24, 11, 96), new THREE.MeshStandardMaterial({ color: 0xcbd5e1 }));
-  cargoWall.position.set(246, 5.5, 24);
-  const cargoRoof = new THREE.Mesh(new THREE.BoxGeometry(26, 1.8, 98), new THREE.MeshStandardMaterial({ color: 0xea580c }));
-  cargoRoof.position.set(246, 11.8, 24);
-  const cargoSign = new THREE.Mesh(new THREE.PlaneGeometry(36, 5), new THREE.MeshBasicMaterial({ map: makeTextCanvasTexture('화물터미널 CARGO TERMINAL', '#9a3412', '#ffffff', 512, 64, 32) }));
-  cargoSign.rotation.y = -Math.PI / 2; cargoSign.position.set(233.8, 8.5, 24);
-  airportWorldGroup.add(cargoWall, cargoRoof, cargoSign);
+  // 리모트 버스 전용 서비스 도로
+  const serviceRoad = new THREE.Mesh(new THREE.PlaneGeometry(310, 3.8), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+  serviceRoad.rotation.x = -Math.PI / 2; serviceRoad.position.set(22, 0.03, 14);
+  airportWorldGroup.add(serviceRoad);
 
+  // 7) 신축 서측 관제탑 & 공항 외부 배경(제주시 빌딩, 한라산)
   buildNewWestControlTowerAndInterior();
   buildAirportExteriorBackdrop();
 
+  // ==========================================================================
+  // 8) 제62차 주기장요도 기준 42개 전체 주기장 번호별 정밀 좌표·방위 등록!
+  // ==========================================================================
   STANDS_DATA.length = 0;
-  [1, 2, 3, 6, 7, 9, 10, 13, 15, 17, 18, 20].forEach((num, idx) => {
-    const sx = 77 - idx * 13.6;
-    STANDS_DATA.push({ num, x: sx, z: 2.5, heading: 0 });
-    const rotunda = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 5.2, 12), bodyMat); rotunda.position.set(sx, 4.4, 21);
-    const tunnel = new THREE.Mesh(new THREE.BoxGeometry(1.8, 2.1, 12.2), bodyMat); tunnel.position.set(sx + 1.2, 4.9, 15.0); tunnel.rotation.y = -0.14;
+
+  // [그룹 A] 국내선 직선 컨코스 탑승교 주기장 (동 -> 서 순: #1, #2, #3, #6, #7, #9, #10, #13 = 8개소)
+  // ※ #4, #5, #8, #11, #12, #14번은 실제 제주공항 결번(대형기 날개폭 확보용) 그대로 반영!
+  const domBridgeStands = [
+    { num: 1,  x: 20,  z: 0, heading: 0, zone: '여객터미널 탑승교 (동측단)' },
+    { num: 2,  x: 8,   z: 0, heading: 0, zone: '국내선 여객터미널 탑승교' },
+    { num: 3,  x: -3,  z: 0, heading: 0, zone: '국내선 여객터미널 탑승교' },
+    { num: 6,  x: -17, z: 0, heading: 0, zone: '국내선 여객터미널 탑승교 (대형)' },
+    { num: 7,  x: -31, z: 0, heading: 0, zone: '국내선 여객터미널 탑승교 (중형)' },
+    { num: 9,  x: -43, z: 0, heading: 0, zone: '국내선 여객터미널 탑승교' },
+    { num: 10, x: -56, z: 0, heading: 0, zone: '국내선 여객터미널 탑승교 (중형)' },
+    { num: 13, x: -71, z: 0, heading: 0, zone: '여객터미널 중앙 탑승교 (대형)' }
+  ];
+  domBridgeStands.forEach((s) => {
+    STANDS_DATA.push({ ...s, hasBridge: true });
+    const rotunda = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 5.2, 12), bodyMat);
+    rotunda.position.set(s.x + 1.5, 4.4, 16.5);
+    const tunnel = new THREE.Mesh(new THREE.BoxGeometry(1.7, 2.0, 11.5), bodyMat);
+    tunnel.position.set(s.x + 1.0, 4.8, 10.5);
+    tunnel.rotation.y = -0.1;
     airportWorldGroup.add(rotunda, tunnel);
   });
-  [30, 31, 32, 33, 34, 35, 36, 37].forEach((num, i) => STANDS_DATA.push({ num, x: -98 - i * 16, z: 4, heading: 0 }));
-  [51, 52, 53, 54, 55, 56, 57].forEach((num, i) => STANDS_DATA.push({ num, x: -104 - i * 16, z: -24, heading: 0 }));
-  [60, 61, 62, 63, 64, 65].forEach((num, i) => STANDS_DATA.push({ num, x: -108 - i * 18, z: -50, heading: 0 }));
-  [40, 41].forEach((num, i) => STANDS_DATA.push({ num, x: -228, z: -12 - i * 18, heading: Math.PI / 2 }));
-  [80, 81, 82, 83, 84, 85, 86].forEach((num, i) => STANDS_DATA.push({ num, x: 204, z: -24 + i * 15.5, heading: Math.PI / 2 }));
 
-  const lineMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
-  STANDS_DATA.forEach((st) => {
-    const lead = new THREE.Mesh(new THREE.PlaneGeometry(0.45, 11), lineMat);
-    lead.rotation.x = -Math.PI / 2; lead.rotation.z = st.heading; lead.position.set(st.x, 0.04, st.z);
-    const groundNum = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 2.4), new THREE.MeshBasicMaterial({ map: makeTextCanvasTexture(String(st.num), '#eab308', '#0f172a', 128, 96, 56) }));
-    groundNum.rotation.x = -Math.PI / 2;
-    groundNum.position.set(st.x + Math.sin(st.heading) * 6.5, 0.045, st.z + Math.cos(st.heading) * 6.5);
-    airportWorldGroup.add(lead, groundNum);
-
-    const spTex = makeTextCanvasTexture('#' + st.num, st.num >= 80 ? 'rgba(234,88,12,0.9)' : 'rgba(5,20,105,0.88)', '#facc15', 160, 72, 40);
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: spTex, transparent: true }));
-    sp.scale.set(5.0, 2.2, 1); sp.position.set(st.x, 7.8, st.z);
-    standLabelGroup.add(sp);
+  // [그룹 B] 국제선 사선 컨코스 탑승교 주기장 (중앙 -> 남서 순: #15, #17, #18, #20 = 4개소, 합계 탑승교 12개소!)
+  const intlBridgeStands = [
+    { num: 15, x: -85,  z: 7,  heading: -0.44, zone: '국제선 컨코스 탑승교 (대형)' },
+    { num: 17, x: -97,  z: 13, heading: -0.44, zone: '국제선 컨코스 탑승교' },
+    { num: 18, x: -108, z: 19, heading: -0.44, zone: '국제선 컨코스 탑승교' },
+    { num: 20, x: -121, z: 26, heading: -0.44, zone: '국제선 컨코스 탑승교 (대형)' }
+  ];
+  intlBridgeStands.forEach((s) => {
+    STANDS_DATA.push({ ...s, hasBridge: true });
+    const bx = s.x + Math.sin(s.heading) * 11;
+    const bz = s.z + Math.cos(s.heading) * 11;
+    const tunnel = new THREE.Mesh(new THREE.BoxGeometry(1.7, 2.0, 11.0), bodyMat);
+    tunnel.position.set(bx, 4.8, bz);
+    tunnel.rotation.y = s.heading;
+    airportWorldGroup.add(tunnel);
   });
 
+  // [그룹 C] 콘크리트 원격 계류장 남측열 (#30 ~ #37 = 8개소, 도두이동 방향 동측 전개, #30~32는 대형 광폭!)
+  const stand30Xs = [38, 56, 74, 90, 104, 118, 132, 146];
+  [30, 31, 32, 33, 34, 35, 36, 37].forEach((num, idx) => {
+    STANDS_DATA.push({
+      num,
+      x: stand30Xs[idx],
+      z: 0,
+      heading: 0, // 남측(서비스도로/터미널 쪽) 정면 주기
+      zone: '원격 계류장 남측열 (West Apron)'
+    });
+  });
+
+  // [그룹 D] 경항공기·회전익 주기장 (#40, #41 = 2개소, 동측 계류장 남동단 끝!)
+  [40, 41].forEach((num, idx) => {
+    STANDS_DATA.push({
+      num,
+      x: 168 + idx * 12,
+      z: 2,
+      heading: 0,
+      zone: '경항공기 · 회전익 주기장'
+    });
+  });
+
+  // [그룹 E] 콘크리트 원격 계류장 중앙열 (#51 ~ #57 = 7개소, 택시레인 맞은편 북향 주기)
+  [51, 52, 53, 54, 55, 56, 57].forEach((num, idx) => {
+    STANDS_DATA.push({
+      num,
+      x: 52 + idx * 16.5,
+      z: -31,
+      heading: Math.PI, // 북측 택시레인 방향 출항 대기 주기
+      zone: '원격 계류장 중앙열 (West Apron)'
+    });
+  });
+
+  // [그룹 F] 콘크리트 원격 계류장 북측열 (#60 ~ #65 = 6개소, 평행유도로 G1~G4 인접, #62·63 중형 간격 반영)
+  const stand60Xs = [54, 74, 96, 118, 139, 158];
+  [60, 61, 62, 63, 64, 65].forEach((num, idx) => {
+    STANDS_DATA.push({
+      num,
+      x: stand60Xs[idx],
+      z: -60,
+      heading: Math.PI,
+      zone: '원격 계류장 북측열 (G1~G4 유도로변)'
+    });
+  });
+
+  // [그룹 G] 서측 아스팔트 원격(#80, #81) & 화물터미널 계류장 Cargo Apron (#82 ~ #86 = 5개소)
+  // 요도 좌하단: 보조활주로 13/31 및 E1/E2 유도로 동편을 따라 북서(#80) -> 남동 화물청사 앞(#86)으로 일렬 배치!
+  const stand80Coords = [
+    { num: 80, x: -138, z: -36, zone: '서측 원격 계류장 (E1 유도로변)' },
+    { num: 81, x: -133, z: -20, zone: '서측 원격 계류장 (국제선 서편)' },
+    { num: 82, x: -127, z: -2,  zone: '화물청사 계류장 (Cargo Apron)' },
+    { num: 83, x: -121, z: 13,  zone: '화물청사 계류장 (Cargo Apron)' },
+    { num: 84, x: -115, z: 28,  zone: '화물청사 계류장 (Cargo Apron)' },
+    { num: 85, x: -109, z: 43,  zone: '화물청사 계류장 (Cargo Apron)' },
+    { num: 86, x: -103, z: 58,  zone: '화물청사 계류장 (Cargo Apron)' }
+  ];
+  stand80Coords.forEach((s) => {
+    STANDS_DATA.push({
+      num: s.num,
+      x: s.x,
+      z: s.z,
+      heading: Math.PI / 2 - auxAngle, // 기수가 동북동(화물터미널 건물 정면)을 정확히 바라봄!
+      zone: s.zone
+    });
+  });
+
+  // 각 주기장 바닥 리드인 라인, 정지선, 노란 바닥 번호박스, 클릭 히트박스, 공중 #번호 라벨 생성
+  const lineMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+  const stopMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+
+  STANDS_DATA.forEach((st) => {
+    const spec = getStandSpecFromChart62(st.num);
+    st.acSpec = spec.ac;
+    st.noteSpec = spec.note;
+
+    const lead = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 11.5), lineMat);
+    lead.rotation.x = -Math.PI / 2;
+    lead.rotation.z = st.heading;
+    lead.position.set(st.x, 0.04, st.z);
+
+    const stopBar = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.35), stopMat);
+    stopBar.rotation.x = -Math.PI / 2;
+    stopBar.rotation.z = st.heading;
+    stopBar.position.set(st.x + Math.sin(st.heading) * 4.8, 0.042, st.z + Math.cos(st.heading) * 4.8);
+
+    const groundNum = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.2, 2.3),
+      new THREE.MeshBasicMaterial({ map: makeTextCanvasTexture(String(st.num), '#eab308', '#0f172a', 128, 96, 56) })
+    );
+    groundNum.rotation.x = -Math.PI / 2;
+    groundNum.rotation.z = st.heading;
+    groundNum.position.set(st.x + Math.sin(st.heading) * 6.8, 0.045, st.z + Math.cos(st.heading) * 6.8);
+    groundNum.userData.standObj = st;
+    standHitMeshes.push(groundNum);
+
+    airportWorldGroup.add(lead, stopBar, groundNum);
+
+    // 공중 #번호 스프라이트 (구역별 컬러 코딩: 탑승교=다크블루, 원격=네이비, 화물80대=주황, 경항공기=청록)
+    let badgeBg = 'rgba(15,23,42,0.88)';
+    if (st.hasBridge) badgeBg = 'rgba(5,20,105,0.92)';
+    else if (st.num >= 80) badgeBg = 'rgba(234,88,12,0.92)';
+    else if (st.num === 40 || st.num === 41) badgeBg = 'rgba(13,148,136,0.92)';
+
+    const spTex = makeTextCanvasTexture('#' + st.num, badgeBg, '#facc15', 160, 72, 42);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: spTex, transparent: true }));
+    sp.scale.set(4.8, 2.15, 1);
+    sp.position.set(st.x, 7.6, st.z);
+    sp.userData.standObj = st;
+    standLabelGroup.add(sp);
+    standHitMeshes.push(sp);
+  });
+
+  // 9) 초기 주기 항공기 & 경항공기(#40) & 한국공항(KAS) GSE 배치
   [
-    { stand: 1, airline: 'KE', scale: 1.02 },
-    { stand: 6, airline: 'KE', scale: 1.02 },
-    { stand: 10, airline: 'LJ', scale: 0.94 },
-    { stand: 18, airline: 'LJ', scale: 0.94 },
-    { stand: 31, airline: 'KE', scale: 1.02 },
+    { stand: 1,  airline: 'KE', scale: 1.05 },
+    { stand: 6,  airline: 'KE', scale: 1.08 },
+    { stand: 9,  airline: 'LJ', scale: 0.92 },
+    { stand: 13, airline: 'KE', scale: 1.06 },
+    { stand: 17, airline: 'LJ', scale: 0.94 },
+    { stand: 20, airline: 'KE', scale: 1.06 },
+    { stand: 31, airline: 'KE', scale: 1.08 },
     { stand: 35, airline: 'LJ', scale: 0.94 },
-    { stand: 81, airline: 'KE', scale: 0.98 },
-    { stand: 84, airline: 'LJ', scale: 0.94 }
+    { stand: 53, airline: 'LJ', scale: 0.94 },
+    { stand: 62, airline: 'KE', scale: 1.0 },
+    { stand: 83, airline: 'KE', scale: 0.98 }, // 화물청사 #83
+    { stand: 85, airline: 'LJ', scale: 0.94 }  // 화물청사 #85
   ].forEach((p) => {
     const st = STANDS_DATA.find((s) => s.num === p.stand);
     if (!st) return;
@@ -1739,12 +2031,23 @@ function buildAirportWorld() {
     airportWorldGroup.add(ac);
   });
 
+  // #40번 경항공기 주기장에 실제 소형 프로펠러 경항공기 배치
+  const st40 = STANDS_DATA.find((s) => s.num === 40);
+  if (st40) {
+    st40.occupied = true;
+    const lightAc = buildLightPropAircraft();
+    lightAc.position.set(st40.x, 0, st40.z);
+    lightAc.rotation.y = st40.heading;
+    airportWorldGroup.add(lightAc);
+  }
+
   buildStaticGSEAndKasCenter();
   buildControllableGSETractor();
 
+  // 리모트 버스 2대 (국내선 터미널 <-> 동측 원격계류장 #30~37 / 화물·서측 #80~81 직선 왕복)
   [
-    { no: '2', label: 'LJ 국내 도착', waypoints: [new THREE.Vector3(-12, 0, 17), new THREE.Vector3(-115, 0, 17)] },
-    { no: '3', label: '국내 출발', waypoints: [new THREE.Vector3(25, 0, 17), new THREE.Vector3(188, 0, 17)] }
+    { no: '2', label: 'LJ 국내 도착', waypoints: [new THREE.Vector3(-25, 0, 14), new THREE.Vector3(125, 0, 14)] },
+    { no: '3', label: '국내 출발', waypoints: [new THREE.Vector3(-55, 0, 14), new THREE.Vector3(75, 0, 14)] }
   ].forEach((br) => {
     const busMesh = buildKoreanAirRampBus(br.no, br.label);
     busMesh.position.copy(br.waypoints[0]);
@@ -1753,7 +2056,121 @@ function buildAirportWorld() {
   });
 
   scene.add(airportWorldGroup);
+  populateStandFinderModal();
   spawnFlightOperation('KE', 'landing');
+}
+
+function buildStaticGSEAndKasCenter() {
+  const gseGroup = new THREE.Group();
+
+  // 한국공항(KAS) GSE 정비·조업센터 (원격계류장 남동측 지원구역)
+  const kasBldg = new THREE.Group();
+  kasBldg.position.set(112, 0, 32);
+  const wall = new THREE.Mesh(new THREE.BoxGeometry(34, 9.5, 18), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 }));
+  wall.position.y = 4.75;
+  const topBand = new THREE.Mesh(new THREE.BoxGeometry(34.4, 1.4, 18.4), new THREE.MeshStandardMaterial({ color: KAS_COLORS.darkBlue }));
+  topBand.position.y = 9.2;
+  const facadeSign = new THREE.Mesh(new THREE.PlaneGeometry(22, 3.2), new THREE.MeshBasicMaterial({ map: createHanjinSupergraphicTexture('한국공항', 'GSE 정비·조업센터') }));
+  facadeSign.rotation.y = Math.PI; facadeSign.position.set(0, 6.6, -9.08);
+  kasBldg.add(wall, topBand, facadeSign);
+
+  [-9, 0, 9].forEach((dx) => {
+    const door = new THREE.Mesh(new THREE.PlaneGeometry(6.2, 4.4), new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.5, side: THREE.DoubleSide }));
+    door.position.set(dx, 2.2, -9.05);
+    kasBldg.add(door);
+  });
+  gseGroup.add(kasBldg);
+
+  const tow1 = buildKasTowTractor(); tow1.position.set(-10, 0, 10); tow1.rotation.y = Math.PI;
+  const tow2 = buildKasTowTractor(); tow2.position.set(62, 0, 10); tow2.rotation.y = Math.PI;
+  const loader1 = buildKasUldLoader(); loader1.position.set(-23, 0, 0);
+  const loaderCargo = buildKasUldLoader(); loaderCargo.position.set(-110, 0, 22); loaderCargo.rotation.y = 1.1;
+  const van1 = buildKasSupergraphicVan(); van1.position.set(88, 0, 20); van1.rotation.y = -Math.PI / 2;
+  const van2 = buildKasSupergraphicVan(); van2.position.set(-68, 0, 12); van2.rotation.y = Math.PI / 2;
+  gseGroup.add(tow1, tow2, loader1, loaderCargo, van1, van2);
+
+  // 화물터미널(#82~#86) 앞 ULD 화물 컨테이너 팔레트 대열
+  for (let i = 0; i < 4; i++) {
+    const ux = -108 + i * 4.5;
+    const uz = 8 + i * 11;
+    const uld = new THREE.Mesh(new THREE.BoxGeometry(2.3, 2.0, 2.5), new THREE.MeshStandardMaterial({ color: i % 2 === 0 ? 0x0097dc : 0xe2e8f0, metalness: 0.35 }));
+    uld.position.set(ux, 1.12, uz);
+    const dolly = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.25, 2.7), new THREE.MeshStandardMaterial({ color: KAS_COLORS.melonYellow }));
+    dolly.position.set(ux, 0.15, uz);
+    gseGroup.add(uld, dolly);
+  }
+
+  airportWorldGroup.add(gseGroup);
+}
+
+// 42개 주기장 번호별 검색/즉시 이동 모달 구성
+function populateStandFinderModal() {
+  const container = document.getElementById('stand-finder-content');
+  container.innerHTML = '';
+
+  const categories = [
+    { title: '🛫 여객터미널 탑승교 (12개소 · 국내선 8 / 국제선 4)', nums: [1, 2, 3, 6, 7, 9, 10, 13, 15, 17, 18, 20] },
+    { title: '🛩️ 원격 계류장 남측열 (#30~#37 · #30~32 대형)', nums: [30, 31, 32, 33, 34, 35, 36, 37] },
+    { title: '🛩️ 원격 계류장 중앙열 (#51~#57)', nums: [51, 52, 53, 54, 55, 56, 57] },
+    { title: '🛩️ 원격 계류장 북측열 (#60~#65 · G1~G4 유도로변)', nums: [60, 61, 62, 63, 64, 65] },
+    { title: '📦 서측 원격(#80·81) & 화물청사 계류장(#82~#86)', nums: [80, 81, 82, 83, 84, 85, 86] },
+    { title: '🚁 경항공기 · 회전익 주기장 (#40·#41)', nums: [40, 41] }
+  ];
+
+  categories.forEach((cat) => {
+    const wrap = document.createElement('div');
+    const title = document.createElement('div');
+    title.className = 'finder-group-title';
+    title.textContent = cat.title;
+    wrap.appendChild(title);
+
+    const grid = document.createElement('div');
+    grid.className = 'stand-btn-grid';
+    cat.nums.forEach((n) => {
+      const btn = document.createElement('button');
+      btn.className = 'stand-num-btn';
+      btn.textContent = '#' + n;
+      btn.onclick = () => {
+        closeStandFinder();
+        jumpToSpecificStand(n);
+      };
+      grid.appendChild(btn);
+    });
+    wrap.appendChild(grid);
+    container.appendChild(wrap);
+  });
+}
+
+function openStandFinder() { document.getElementById('stand-finder-modal').style.display = 'flex'; }
+function closeStandFinder() { document.getElementById('stand-finder-modal').style.display = 'none'; }
+
+function showStandDetailCard(st) {
+  if (!st) return;
+  document.getElementById('sic-title').textContent = `#${st.num}번 주기장 (제62차 요도)`;
+  document.getElementById('sic-zone').textContent = `위치: ${st.zone}${st.hasBridge ? ' [탑승교 L/B]' : ' [원격 Remote]'}`;
+  document.getElementById('sic-ac').textContent = `허용기종: ${st.acSpec}`;
+  document.getElementById('sic-note').textContent = st.noteSpec || '';
+  document.getElementById('stand-info-card').style.display = 'flex';
+}
+
+function jumpToSpecificStand(standNum) {
+  const st = STANDS_DATA.find((s) => s.num === standNum);
+  if (!st) return;
+
+  currentMode = 'overview';
+  interiorGroup.visible = false;
+  document.getElementById('window-frame').style.display = 'none';
+  document.getElementById('atc-duty-hud').style.display = 'none';
+  document.getElementById('sub-bar-wrap').style.display = 'none';
+  document.querySelectorAll('.mode-btn').forEach((b) => b.classList.remove('active'));
+
+  camOrbit.target.set(st.x, 2, st.z);
+  camOrbit.radius = window.innerWidth < 640 ? 48 : 38;
+  camOrbit.phi = 1.02;
+  // 주기된 항공기 정면 대각선에서 번호 바닥 마킹과 기체가 가장 잘 보이는 각도로 이동
+  camOrbit.theta = st.heading + Math.PI + 0.35;
+  showStandDetailCard(st);
+  showToast(`📍 #${st.num}번 주기장으로 이동했습니다.`);
 }
 
 // ============================================================================
@@ -1837,7 +2254,7 @@ function buildFloor1CheckIn(yOff) {
     }
   });
 
-  const fids = new THREE.Mesh(new THREE.PlaneGeometry(11.5, 2.6), new THREE.MeshBasicMaterial({ map: makeTextCanvasTexture('DEPARTURES | KE1234 김포 14:20 수속중 | LJ312 부산 14:40 정시', '#0f172a', '#facc15', 512, 96, 21) }));
+  const fids = new THREE.Mesh(new THREE.PlaneGeometry(11.5, 2.6), new THREE.MeshBasicMaterial({ map: makeTextCanvasTexture('DEPARTURES | KE1234 김포(GATE 6) | LJ312 부산(GATE 9)', '#0f172a', '#facc15', 512, 96, 21) }));
   fids.position.set(0, 5.8, -9.3);
   g.add(fids);
 
@@ -1878,7 +2295,7 @@ function buildFloor3DutyFree(yOff) {
     bench.position.set(x, 0.38, -10.5);
     g.add(bench);
   }
-  const gateSign = new THREE.Mesh(new THREE.PlaneGeometry(8, 1.6), new THREE.MeshBasicMaterial({ map: makeTextCanvasTexture('GATE 10 · 김포 SEOUL', '#051469', '#00cdff', 384, 64, 30) }));
+  const gateSign = new THREE.Mesh(new THREE.PlaneGeometry(8, 1.6), new THREE.MeshBasicMaterial({ map: makeTextCanvasTexture('GATE 7 · 김포 SEOUL', '#051469', '#00cdff', 384, 64, 30) }));
   gateSign.position.set(0, 5.5, -16.3);
   g.add(gateSign);
 }
@@ -1929,9 +2346,9 @@ function buildFloor4Plating(yOff) {
 // 9. 항공기 전진 운항 루프 & 리모트 버스
 // ============================================================================
 function spawnFlightOperation(airline = 'KE', mode = 'landing') {
-  const candidateNums = [13, 15, 17, 20, 33, 82, 85, 3];
+  const candidateNums = [2, 3, 7, 10, 15, 18, 30, 32, 82, 84];
   const targetStand = STANDS_DATA.find((s) => candidateNums.includes(s.num) && !s.occupied)
-                   || STANDS_DATA.find((s) => !s.occupied)
+                   || STANDS_DATA.find((s) => !s.occupied && s.num !== 40 && s.num !== 41)
                    || STANDS_DATA[2];
 
   const ac = buildDetailedAircraft(airline, 0.96);
@@ -1939,15 +2356,15 @@ function spawnFlightOperation(airline = 'KE', mode = 'landing') {
 
   if (mode === 'landing') {
     targetStand.occupied = true;
-    ac.position.set(-390, 42, -115);
+    ac.position.set(-400, 42, -124);
     ac.rotation.set(-0.05, Math.PI / 2, 0);
     activeFlights.push({ mesh: ac, airline, stand: targetStand, phase: 'approach', timer: 0, towMesh: null });
     showToast(`✈️ ${airline === 'KE' ? '대한항공' : '진에어'} RWY 07 착륙 → #${targetStand.num} 주기장 진입`);
   } else {
-    ac.position.set(-285, 2.75, -78);
+    ac.position.set(-308, 2.75, -88);
     ac.rotation.set(0, Math.PI, 0);
     activeFlights.push({ mesh: ac, airline, stand: null, phase: 'lineup', timer: 0, towMesh: null });
-    showToast(`🛫 ${airline === 'KE' ? '대한항공' : '진에어'} 활주로 07 진입 및 이륙!`);
+    showToast(`🛫 ${airline === 'KE' ? '대한항공' : '진에어'} 활주로 07(P13) 진입 및 이륙!`);
   }
 }
 
@@ -1977,18 +2394,19 @@ function updateFlightOperations(dt) {
     if (f.phase === 'approach') {
       m.rotation.y = Math.PI / 2;
       m.position.x += 58 * dt;
-      m.position.y = Math.max(2.75, 2.75 + ((-210 - m.position.x) / 180) * 39);
+      m.position.y = Math.max(2.75, 2.75 + ((-220 - m.position.x) / 180) * 39);
       m.rotation.x = -0.05;
-      if (m.position.x >= -210) { m.position.y = 2.75; m.rotation.x = 0; f.phase = 'rollout'; }
+      if (m.position.x >= -220) { m.position.y = 2.75; m.rotation.x = 0; f.phase = 'rollout'; }
     } else if (f.phase === 'rollout') {
       m.rotation.y = Math.PI / 2;
       m.position.x += 36 * dt;
       if (m.position.x >= 45) f.phase = 'exit_rwy';
     } else if (f.phase === 'exit_rwy') {
-      if (moveForward2D(m, 68, -78, 18, dt)) f.phase = 'taxi_twy';
+      // P5 고속탈출유도로로 감속 이탈
+      if (moveForward2D(m, 45, -88, 18, dt)) f.phase = 'taxi_twy';
     } else if (f.phase === 'taxi_twy') {
-      const entryX = f.stand.num >= 80 ? 182 : f.stand.x;
-      if (moveForward2D(m, entryX, -48, 17, dt)) f.phase = 'taxi_stand_align';
+      const entryX = f.stand.num >= 80 ? -152 : f.stand.x;
+      if (moveForward2D(m, entryX, -76, 18, dt)) f.phase = 'taxi_stand_align';
     } else if (f.phase === 'taxi_stand_align') {
       const preX = f.stand.x - Math.sin(f.stand.heading) * 18;
       const preZ = f.stand.z - Math.cos(f.stand.heading) * 18;
@@ -2021,11 +2439,11 @@ function updateFlightOperations(dt) {
         f.phase = 'taxi_to_p';
       }
     } else if (f.phase === 'taxi_to_p') {
-      if (moveForward2D(m, m.position.x - 12, -78, 14, dt)) f.phase = 'taxi_out';
+      if (moveForward2D(m, m.position.x - 10, -88, 14, dt)) f.phase = 'taxi_out';
     } else if (f.phase === 'taxi_out') {
-      if (moveForward2D(m, -285, -78, 22, dt)) f.phase = 'lineup';
+      if (moveForward2D(m, -308, -88, 23, dt)) f.phase = 'lineup';
     } else if (f.phase === 'lineup') {
-      if (moveForward2D(m, -285, -115, 13, dt)) {
+      if (moveForward2D(m, -308, -124, 13, dt)) {
         m.rotation.set(0, Math.PI / 2, 0);
         f.phase = 'takeoff_roll';
         f.speed = 14;
@@ -2035,7 +2453,7 @@ function updateFlightOperations(dt) {
       f.speed += 28 * dt;
       m.position.x += f.speed * dt;
       if (m.position.x > -40) { m.rotation.x = -0.15; m.position.y += 18 * dt; }
-      if (m.position.x > 470) {
+      if (m.position.x > 480) {
         airportWorldGroup.remove(m);
         activeFlights.splice(i, 1);
         if (activeFlights.length === 0) spawnFlightOperation(Math.random() > 0.5 ? 'KE' : 'LJ', 'landing');
@@ -2062,9 +2480,7 @@ function showTouchTutorial(duration = 2800) {
   const el = document.getElementById('touch-zone-guide');
   el.classList.add('show');
   clearTimeout(showTouchTutorial._tid);
-  showTouchTutorial._tid = setTimeout(() => {
-    el.classList.remove('show');
-  }, duration);
+  showTouchTutorial._tid = setTimeout(() => { el.classList.remove('show'); }, duration);
 }
 
 function clearTouchZones() {
@@ -2140,7 +2556,7 @@ function enterAirportMetaverse() {
   document.getElementById('hud-top').style.display = 'flex';
   document.getElementById('hud-bottom').style.display = 'flex';
 
-  const prevPos = playerAvatar ? playerAvatar.position.clone() : new THREE.Vector3(0, 0, 55);
+  const prevPos = playerAvatar ? playerAvatar.position.clone() : new THREE.Vector3(-26, 0, 52);
   if (playerAvatar) scene.remove(playerAvatar);
   playerAvatar = buildCustomAvatar(avatarConfig, true);
   playerAvatar.position.copy(prevPos);
@@ -2159,6 +2575,7 @@ function reopenStudio() {
   document.getElementById('studio-screen').style.display = 'flex';
   document.getElementById('window-frame').style.display = 'none';
   document.getElementById('atc-duty-hud').style.display = 'none';
+  document.getElementById('stand-info-card').style.display = 'none';
   refreshStudioPreview();
 }
 
@@ -2197,7 +2614,6 @@ function setTowerDutyMode(isDuty) {
   document.getElementById('atc-duty-hud').style.display = (currentMode === 'tower' && isDuty) ? 'flex' : 'none';
 
   if (towerAtcNpc) {
-    // 업무교대 시 기존 수석 관제사는 뒤쪽 브리핑 위치로 물러나고 내가 그 자리에 착석!
     if (isDuty) {
       towerAtcNpc.position.set(-2.2, 0.12, 2.5);
       towerAtcNpc.rotation.y = 0.6;
@@ -2208,13 +2624,12 @@ function setTowerDutyMode(isDuty) {
   }
 
   if (isDuty) {
-    // 유리창 바로 앞 관제석에서 활주로·계류장 전체가 내려다보이는 최적 각도 및 망원 시야
-    camOrbit.theta = -1.12;
-    camOrbit.phi = 1.32;
+    camOrbit.theta = -1.25;
+    camOrbit.phi = 1.33;
     towerZoomFov = window.innerWidth < 640 ? 54 : 44;
-    showToast('🎧 수석 관제사와 업무를 교대했습니다! 활주로와 주기장을 직접 내려다보며 관제하세요 (휠/핀치로 줌 가능)');
+    showToast('🎧 수석 관제사와 업무를 교대했습니다! 휠/핀치로 줌하며 전체 주기장과 활주로를 관제하세요.');
   } else {
-    camOrbit.theta = -0.92;
+    camOrbit.theta = -1.05;
     camOrbit.phi = 1.34;
     towerZoomFov = window.innerWidth < 640 ? 72 : 62;
     showToast('🏢 관제탑 내부 레이더 콘솔 시점입니다.');
@@ -2233,10 +2648,7 @@ function renderWindowSubBar() {
     const b = document.createElement('button');
     b.className = 'sub-chip' + (windowSeatPos === st.id ? ' active' : '');
     b.textContent = st.label;
-    b.onclick = () => {
-      windowSeatPos = st.id;
-      renderWindowSubBar();
-    };
+    b.onclick = () => { windowSeatPos = st.id; renderWindowSubBar(); };
     subBar.appendChild(b);
   });
 
@@ -2244,11 +2656,7 @@ function renderWindowSubBar() {
     const b = document.createElement('button');
     b.className = 'sub-chip' + (windowAirline === al ? ' active' : '');
     b.textContent = al === 'KE' ? '💙 대한항공' : '💚 진에어';
-    b.onclick = () => {
-      windowAirline = al;
-      rebuildWindowWingMesh();
-      renderWindowSubBar();
-    };
+    b.onclick = () => { windowAirline = al; rebuildWindowWingMesh(); renderWindowSubBar(); };
     subBar.appendChild(b);
   });
 }
@@ -2257,6 +2665,7 @@ function setActivityMode(mode) {
   currentMode = mode;
   closeMenuDrawer();
   clearTouchZones();
+  document.getElementById('stand-info-card').style.display = 'none';
   document.querySelectorAll('.mode-btn').forEach((b) => b.classList.remove('active'));
   const activeBtn = document.getElementById('mode-' + mode);
   if (activeBtn) activeBtn.classList.add('active');
@@ -2269,7 +2678,6 @@ function setActivityMode(mode) {
   const subBar = document.getElementById('sub-bar');
   subBar.innerHTML = '';
 
-  // 이동/운전 모드 첫 진입 시 간섭 없는 터치 존 튜토리얼 자동 표시
   if ((mode === 'walk' || mode === 'interior' || mode === 'gse') && !tutorialShownModes[mode]) {
     tutorialShownModes[mode] = true;
     showTouchTutorial(2900);
@@ -2280,15 +2688,16 @@ function setActivityMode(mode) {
     airportWorldGroup.visible = true;
     if (playerAvatar) {
       playerAvatar.visible = true;
-      if (playerAvatar.position.y > 5) playerAvatar.position.set(0, 0, 55);
+      if (playerAvatar.position.y > 5) playerAvatar.position.set(-26, 0, 52);
     }
     subWrap.style.display = 'flex';
     [
-      { label: '🏢 광장·검문소', x: 10, z: 58 },
-      { label: '🛫 탑승교(#10)', x: -5, z: 14 },
-      { label: '🚜 한국공항 GSE', x: -128, z: 24 },
-      { label: '📦 화물(#80~86)', x: 220, z: 22 },
-      { label: '🗼 신축관제탑', x: -182, z: 62 }
+      { label: '🏢 터미널 광장', x: -26, z: 52 },
+      { label: '🛫 국내탑승교(#7)', x: -31, z: 11 },
+      { label: '🌏 국제선(#17)', x: -94, z: 22 },
+      { label: '📦 화물청사(#84)', x: -102, z: 28 },
+      { label: '🛩️ 원격(#31·53)', x: 64, z: 10 },
+      { label: '🚁 경항공기(#40)', x: 168, z: 11 }
     ].forEach((wp) => {
       const btn = document.createElement('button');
       btn.className = 'sub-chip';
@@ -2301,7 +2710,7 @@ function setActivityMode(mode) {
   } else if (mode === 'interior') {
     interiorGroup.visible = true;
     airportWorldGroup.visible = true;
-    interiorGroup.position.set(0, 4, 24);
+    interiorGroup.position.set(-26, 4, 24);
     subWrap.style.display = 'flex';
     switchInteriorFloor(currentInteriorFloor);
   } else if (mode === 'gse') {
@@ -2310,9 +2719,10 @@ function setActivityMode(mode) {
     if (playerAvatar) playerAvatar.visible = false;
     subWrap.style.display = 'flex';
     [
-      { label: '🛫 중앙 주기장', x: -20, z: 14 },
-      { label: '🚜 한국공항 GSE센터', x: -125, z: 22 },
-      { label: '📦 화물(#80~86)', x: 196, z: 18 }
+      { label: '🛫 국내선(#1~13)', x: -15, z: 11 },
+      { label: '📦 화물청사(#80~86)', x: -124, z: 18 },
+      { label: '🛩️ 원격(#30~65)', x: 82, z: -14 },
+      { label: '🚜 한국공항 GSE센터', x: 112, z: 16 }
     ].forEach((loc) => {
       const b = document.createElement('button');
       b.className = 'sub-chip';
@@ -2320,7 +2730,7 @@ function setActivityMode(mode) {
       b.onclick = () => { gseVehicle.x = loc.x; gseVehicle.z = loc.z; gseVehicle.speed = 0; };
       subBar.appendChild(b);
     });
-    showToast('🚜 화면 위/아래(전·후진), 좌/우(조향) 터치로 램프 트랙터를 운전하세요!');
+    showToast('🚜 화면 위/아래(전·후진), 좌/우(조향) 터치로 42개 주기장을 순찰하세요!');
   } else if (mode === 'window') {
     interiorGroup.visible = false;
     airportWorldGroup.visible = true;
@@ -2328,7 +2738,7 @@ function setActivityMode(mode) {
     subWrap.style.display = 'flex';
     rebuildWindowWingMesh();
     renderWindowSubBar();
-    showToast('🪟 날개 뒤 창가 명당 좌석입니다! 엔진 가림 없이 제주공항과 한라산이 한눈에 내려다보입니다.');
+    showToast('🪟 날개 뒤 창가 명당 좌석입니다!');
   } else if (mode === 'tower') {
     interiorGroup.visible = false;
     airportWorldGroup.visible = true;
@@ -2343,7 +2753,7 @@ function switchInteriorFloor(fl) {
   const yBase = fl === 1 ? 4 : (fl === 3 ? 24 : 44);
   if (playerAvatar) {
     playerAvatar.visible = true;
-    playerAvatar.position.set(0, yBase, 26);
+    playerAvatar.position.set(-26, yBase, 26);
   }
   camOrbit.radius = window.innerWidth < 640 ? 13.5 : 11.5;
   camOrbit.phi = 1.22;
@@ -2371,7 +2781,7 @@ function rebuildWindowWingMesh() {
 }
 
 // ============================================================================
-// 11. 프레임 업데이트 (화면 터치 존 이동 · 조업 운전 · 엔진 가림 없는 창밖 뷰 · 관제 교대 뷰)
+// 11. 프레임 업데이트
 // ============================================================================
 function isInputUp()    { return !!(keys['KeyW'] || keys['ArrowUp'] || touchZoneKeys.up); }
 function isInputDown()  { return !!(keys['KeyS'] || keys['ArrowDown'] || touchZoneKeys.down); }
@@ -2423,7 +2833,7 @@ function updatePlayerAndVehicles(dt, elapsed) {
     }
 
     if (currentMode === 'interior') {
-      playerAvatar.position.x = THREE.MathUtils.clamp(playerAvatar.position.x, -24, 24);
+      playerAvatar.position.x = THREE.MathUtils.clamp(playerAvatar.position.x, -50, -2);
       playerAvatar.position.z = THREE.MathUtils.clamp(playerAvatar.position.z, 9, 39);
     }
 
@@ -2475,52 +2885,41 @@ function updatePlayerAndVehicles(dt, elapsed) {
     camera.lookAt(gseVehicle.x - Math.sin(gseVehicle.heading) * 6, 1.4, gseVehicle.z - Math.cos(gseVehicle.heading) * 6);
   }
 
-  // [개선 1] 비행기 창밖 시점: 항공기가 공항 둘레를 시계방향 선회하면서, 안쪽(우현/좌현) 창문으로 엔진 가림 없이 공항 전체를 조망!
   if (currentMode === 'window' && windowPlaneGroup) {
     const angle = elapsed * 0.095;
-    const rx = 185, rz = 120;
-    // 시계방향 선회 시 좌현(+X)이 항상 타원 안쪽(제주공항 중심: 0, 0, -20)을 향하도록 궤도 설정!
+    const rx = 195, rz = 128;
     const px = Math.cos(angle) * rx;
-    const pz = -20 - Math.sin(angle) * rz;
+    const pz = -25 - Math.sin(angle) * rz;
     const vx = -Math.sin(angle) * rx;
     const vz = -Math.cos(angle) * rz;
 
-    windowPlaneGroup.position.set(px, 64, pz);
-    windowPlaneGroup.rotation.set(0, Math.atan2(vx, vz), -0.09); // 선회 안쪽(+X)으로 살짝 뱅크하여 지상이 훨씬 잘 내려다보임!
+    windowPlaneGroup.position.set(px, 66, pz);
+    windowPlaneGroup.rotation.set(0, Math.atan2(vx, vz), -0.09);
     windowPlaneGroup.updateMatrixWorld();
 
-    let seatLocal, lookWorld;
-    if (windowSeatPos === 'aft') {
-      // 날개 뒤 창가 명당 좌석 (z = -2.6, y = +0.92): 엔진(z=+1.85, y=-1.08)보다 뒤쪽 위라 엔진에 전혀 안 가리고, 시야 가장자리에 멋진 후퇴익·윙렛과 공항 전경이 한눈에 들어옴!
-      seatLocal = new THREE.Vector3(1.86, 0.92, -2.6).applyMatrix4(windowPlaneGroup.matrixWorld);
-      lookWorld = new THREE.Vector3(10, 0, -20); // 항상 공항 활주로/터미널 중심을 시원하게 내려다봄
-    } else {
-      // 전방 비즈니스석 창가 (z = +6.8): 날개와 엔진보다 완전히 앞쪽이라 아무 장애물 없는 100% 파노라마 뷰!
-      seatLocal = new THREE.Vector3(1.84, 0.9, 6.8).applyMatrix4(windowPlaneGroup.matrixWorld);
-      lookWorld = new THREE.Vector3(10, 0, -20);
-    }
+    const localOffset = windowSeatPos === 'aft'
+      ? new THREE.Vector3(1.86, 0.92, -2.6)
+      : new THREE.Vector3(1.84, 0.9, 6.8);
+    const seatWorld = localOffset.applyMatrix4(windowPlaneGroup.matrixWorld);
 
     camera.fov = window.innerWidth < 640 ? 64 : 56;
     camera.updateProjectionMatrix();
-    camera.position.copy(seatLocal);
-    camera.lookAt(lookWorld);
+    camera.position.copy(seatWorld);
+    camera.lookAt(new THREE.Vector3(0, 0, -25));
   }
 
-  // [개선 3] 관제탑 내부 뷰 vs 관제사 업무교대(유리창 앞 공항 직관 뷰)
   if (currentMode === 'tower') {
     let eyePos;
     if (towerDutyMode) {
-      // 업무교대 시: 콘솔 너머 동북측 파노라마 통유리 바로 앞(반경 5.6m 지점) 관제사 눈높이에 밀착!
       const edgeR = 5.55;
       eyePos = new THREE.Vector3(
-        -201 - Math.sin(camOrbit.theta) * edgeR,
+        TOWER_CAB_WORLD.x - Math.sin(camOrbit.theta) * edgeR,
         46.15,
-        48 - Math.cos(camOrbit.theta) * edgeR
+        TOWER_CAB_WORLD.z - Math.cos(camOrbit.theta) * edgeR
       );
       camera.fov = towerZoomFov;
     } else {
-      // 기본 관제실 내부 중앙: 5대 실시간 레이더 모니터와 관제사 동료가 함께 보이는 시점
-      eyePos = new THREE.Vector3(-201, 46.25, 48);
+      eyePos = new THREE.Vector3(TOWER_CAB_WORLD.x, 46.25, TOWER_CAB_WORLD.z);
       camera.fov = window.innerWidth < 640 ? 72 : 62;
     }
     camera.updateProjectionMatrix();
@@ -2564,21 +2963,30 @@ function focusCameraZone(zone) {
   document.querySelectorAll('.mode-btn').forEach((b) => b.classList.remove('active'));
 
   const mScale = window.innerWidth < 640 ? 1.25 : 1.0;
-  if (zone === 'overview') {
-    camOrbit.target.set(0, 8, 25); camOrbit.radius = 290 * mScale; camOrbit.phi = 1.12; camOrbit.theta = 3.08;
+  if (zone === 'chartTop') {
+    // 제62차 주기장요도 PDF와 동일한 방향(위쪽=북측 주활주로, 좌측=보조활주로·화물청사 #80~86, 중앙=V자 여객터미널 #1~20, 우측=콘크리트 계류장 #30~65)으로 한눈에 비교 가능!
+    camOrbit.target.set(0, 0, -28); camOrbit.radius = 330 * mScale; camOrbit.phi = 0.28; camOrbit.theta = 0;
+    showToast('📐 제62차 주기장요도 평면 대조 뷰입니다. 주기장 번호를 클릭하면 상세 제원이 표시됩니다.');
+  } else if (zone === 'overview') {
+    camOrbit.target.set(-10, 8, 25); camOrbit.radius = 295 * mScale; camOrbit.phi = 1.12; camOrbit.theta = 3.08;
     showToast('🏔️ 제주국제공항 전경과 남측 제주시 도심·한라산 배경입니다.');
+  } else if (zone === 'domBridge') {
+    camOrbit.target.set(-24, 2, 4); camOrbit.radius = 82 * mScale; camOrbit.phi = 0.98; camOrbit.theta = 3.1;
+    showToast('🛫 국내선 탑승교 주기장 (#1, #2, #3, #6, #7, #9, #10, #13)');
+  } else if (zone === 'intlBridge') {
+    camOrbit.target.set(-102, 2, 16); camOrbit.radius = 72 * mScale; camOrbit.phi = 0.98; camOrbit.theta = 2.65;
+    showToast('🌏 서측 사선 컨코스 국제선 탑승교 (#15, #17, #18, #20)');
   } else if (zone === 'cargo80') {
-    camOrbit.target.set(215, 0, 22); camOrbit.radius = 95 * mScale; camOrbit.phi = 0.95; camOrbit.theta = -0.65;
-    showToast('📦 화물터미널 및 #80~#86 주기장 구역');
-  } else if (zone === 'westApron') {
-    camOrbit.target.set(-155, 0, -22); camOrbit.radius = 115 * mScale; camOrbit.phi = 0.95; camOrbit.theta = 0.3;
-  } else if (zone === 'bridge') {
-    camOrbit.target.set(10, 2, 10); camOrbit.radius = 78 * mScale; camOrbit.phi = 1.05; camOrbit.theta = 2.85;
-  } else if (zone === 'kasGse') {
-    camOrbit.target.set(-125, 2, 26); camOrbit.radius = 48 * mScale; camOrbit.phi = 1.12; camOrbit.theta = 2.95;
-    showToast('🚜 한국공항(KAS) GSE 정비센터 및 조업장비 구역');
+    camOrbit.target.set(-118, 2, 18); camOrbit.radius = 88 * mScale; camOrbit.phi = 0.92; camOrbit.theta = -1.25;
+    showToast('📦 보조활주로 13/31 동편 화물청사 계류장 (#80 ~ #86)');
+  } else if (zone === 'remote30') {
+    camOrbit.target.set(105, 2, -28); camOrbit.radius = 115 * mScale; camOrbit.phi = 0.85; camOrbit.theta = 0.1;
+    showToast('🛩️ 콘크리트 원격 계류장 (남측 #30~37 / 중앙 #51~57 / 북측 #60~65)');
+  } else if (zone === 'light40') {
+    camOrbit.target.set(174, 2, 2); camOrbit.radius = 45 * mScale; camOrbit.phi = 1.02; camOrbit.theta = 2.8;
+    showToast('🚁 동측단 경항공기·회전익 주기장 (#40, #41 — 날개폭 16.98m 이하)');
   } else if (zone === 'tower') {
-    camOrbit.target.set(-195, 22, 48); camOrbit.radius = 75 * mScale; camOrbit.phi = 1.1; camOrbit.theta = 0.55;
+    camOrbit.target.set(TOWER_POS.x, 22, TOWER_POS.z); camOrbit.radius = 75 * mScale; camOrbit.phi = 1.1; camOrbit.theta = 0.55;
   }
 }
 
@@ -2706,11 +3114,11 @@ function handleIncomingPacket(data) {
 
   if (!rp) {
     const mesh = buildCustomAvatar(data.cfg || { nickname: '접속자' }, false);
-    mesh.position.set(data.x || 0, data.y || 0, data.z || 55);
+    mesh.position.set(data.x || -26, data.y || 0, data.z || 52);
     scene.add(mesh);
     remotePlayers[data.uid] = {
       mesh,
-      targetPos: new THREE.Vector3(data.x || 0, data.y || 0, data.z || 55),
+      targetPos: new THREE.Vector3(data.x || -26, data.y || 0, data.z || 52),
       targetRot: data.rot || 0,
       lastSeen: now,
       configJson: cfgStr
@@ -2775,7 +3183,7 @@ function updateOnlineCountBadge() {
 }
 
 // ============================================================================
-// 13. 화면 상·하·좌·우 터치 존 판정 + 드래그 회전 스마트 분리 컨트롤러
+// 13. 터치 존 이동 + 드래그 회전 + 주기장 클릭 상세 조회 컨트롤러
 // ============================================================================
 function toggleChatPanel() {
   const p = document.getElementById('chat-panel');
@@ -2850,35 +3258,22 @@ function showToast(msg) {
   showToast._tid = setTimeout(() => { t.style.display = 'none'; }, 3200);
 }
 
-// 화면 터치 좌표(clientX, clientY)로부터 위/아래/왼쪽/오른쪽 방향 존 계산
 function applyScreenTouchZone(clientX, clientY) {
   clearTouchZones();
   if (inStudio) return;
   if (currentMode !== 'walk' && currentMode !== 'interior' && currentMode !== 'gse') return;
 
-  const nx = (clientX / window.innerWidth) - 0.5;  // -0.5(좌) ~ +0.5(우)
-  const ny = (clientY / window.innerHeight) - 0.5; // -0.5(상) ~ +0.5(하)
-
-  // 정중앙 아주 좁은 영역(반경 0.08) 외에는 대각선 분할로 상/하/좌/우 명확히 판정 (대각선 동시 입력도 지원!)
+  const nx = (clientX / window.innerWidth) - 0.5;
+  const ny = (clientY / window.innerHeight) - 0.5;
   if (Math.hypot(nx, ny) < 0.07) return;
 
   if (Math.abs(ny) >= Math.abs(nx) * 0.72) {
-    if (ny < 0) {
-      touchZoneKeys.up = true;
-      document.getElementById('glow-up').classList.add('active');
-    } else {
-      touchZoneKeys.down = true;
-      document.getElementById('glow-down').classList.add('active');
-    }
+    if (ny < 0) { touchZoneKeys.up = true; document.getElementById('glow-up').classList.add('active'); }
+    else { touchZoneKeys.down = true; document.getElementById('glow-down').classList.add('active'); }
   }
   if (Math.abs(nx) >= Math.abs(ny) * 0.72) {
-    if (nx < 0) {
-      touchZoneKeys.left = true;
-      document.getElementById('glow-left').classList.add('active');
-    } else {
-      touchZoneKeys.right = true;
-      document.getElementById('glow-right').classList.add('active');
-    }
+    if (nx < 0) { touchZoneKeys.left = true; document.getElementById('glow-left').classList.add('active'); }
+    else { touchZoneKeys.right = true; document.getElementById('glow-right').classList.add('active'); }
   }
 }
 
@@ -2899,8 +3294,6 @@ function setupControls() {
     camOrbit.lastX = e.clientX;
     camOrbit.lastY = e.clientY;
     downPos = { x: e.clientX, y: e.clientY };
-
-    // 화면 위/아래/좌/우 터치 즉시 해당 방향으로 이동 시작!
     applyScreenTouchZone(e.clientX, e.clientY);
   });
 
@@ -2908,12 +3301,9 @@ function setupControls() {
     if (!camOrbit.isDragging) return;
     const totalMoved = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
 
-    // 손가락/마우스를 14px 이상 드래그하면 터치 이동을 멈추고 부드러운 카메라 시점 회전으로 자동 전환!
-    if (totalMoved > 14) {
-      if (!isDragOrbiting) {
-        isDragOrbiting = true;
-        clearTouchZones();
-      }
+    if (totalMoved > 14 && !isDragOrbiting) {
+      isDragOrbiting = true;
+      clearTouchZones();
     }
 
     if (!isDragOrbiting && !inStudio && (currentMode === 'walk' || currentMode === 'interior' || currentMode === 'gse')) {
@@ -2930,16 +3320,32 @@ function setupControls() {
       return;
     }
     camOrbit.theta -= dx * 0.007;
-    camOrbit.phi = THREE.MathUtils.clamp(camOrbit.phi - dy * 0.006, 0.28, 1.48);
+    camOrbit.phi = THREE.MathUtils.clamp(camOrbit.phi - dy * 0.006, 0.18, 1.48);
   });
 
-  const endPointer = () => {
+  window.addEventListener('pointerup', (e) => {
+    if (camOrbit.isDragging && !inStudio && !isDragOrbiting) {
+      const moved = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
+      if (moved < 8) {
+        // 주기장 번호 라벨 또는 바닥 마킹 클릭 시 제62차 요도 기종 제원 표시
+        const mouse = new THREE.Vector2((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
+        raycaster.setFromCamera(mouse, camera);
+        const hits = raycaster.intersectObjects(standHitMeshes, false);
+        if (hits.length > 0 && hits[0].object.userData.standObj) {
+          showStandDetailCard(hits[0].object.userData.standObj);
+        }
+      }
+    }
     camOrbit.isDragging = false;
     isDragOrbiting = false;
     clearTouchZones();
-  };
-  window.addEventListener('pointerup', endPointer);
-  window.addEventListener('pointercancel', endPointer);
+  });
+
+  window.addEventListener('pointercancel', () => {
+    camOrbit.isDragging = false;
+    isDragOrbiting = false;
+    clearTouchZones();
+  });
 
   dom.addEventListener('wheel', (e) => {
     if (inStudio) return;
@@ -2947,7 +3353,7 @@ function setupControls() {
       towerZoomFov = THREE.MathUtils.clamp(towerZoomFov + e.deltaY * 0.03, 24, 68);
       return;
     }
-    camOrbit.radius = THREE.MathUtils.clamp(camOrbit.radius + e.deltaY * 0.08, 6, 480);
+    camOrbit.radius = THREE.MathUtils.clamp(camOrbit.radius + e.deltaY * 0.08, 6, 520);
   }, { passive: true });
 
   dom.addEventListener('touchstart', (e) => {
@@ -2969,7 +3375,7 @@ function setupControls() {
       if (currentMode === 'tower' && towerDutyMode) {
         towerZoomFov = THREE.MathUtils.clamp(towerZoomFov - (d - camOrbit.pinchDist) * 0.12, 24, 68);
       } else {
-        camOrbit.radius = THREE.MathUtils.clamp(camOrbit.radius - (d - camOrbit.pinchDist) * 0.35, 6, 480);
+        camOrbit.radius = THREE.MathUtils.clamp(camOrbit.radius - (d - camOrbit.pinchDist) * 0.35, 6, 520);
       }
       camOrbit.pinchDist = d;
     }
@@ -2988,9 +3394,9 @@ function setupControls() {
 function init() {
   scene = new THREE.Scene();
   scene.background = new THREE.Color(0x7dd3fc);
-  scene.fog = new THREE.FogExp2(0xbae6fd, 0.00072);
+  scene.fog = new THREE.FogExp2(0xbae6fd, 0.00068);
 
-  camera = new THREE.PerspectiveCamera(54, window.innerWidth / window.innerHeight, 0.2, 2200);
+  camera = new THREE.PerspectiveCamera(54, window.innerWidth / window.innerHeight, 0.2, 2400);
   renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -3017,7 +3423,7 @@ function init() {
   setupControls();
   initSupabaseAuthIfConfigured();
 
-  addChatLog('안내', '제주국제공항 메타버스에 입장하셨습니다.');
+  addChatLog('안내', '제62차 제주국제공항 주기장요도(42개 주기장)가 정밀 반영되었습니다. 상단 [🔢 번호이동]으로 각 주기장을 확인해 보세요!');
 
   const clock = new THREE.Clock();
   function animate() {
