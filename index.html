@@ -2405,12 +2405,51 @@ function buildAirportExteriorBackdrop() {
       }
     }
   }
-  // 3층 출발 고가도로 위 정차/주행 차량(택시·승용차) 인스턴스 추가
-  [-74, -42, -12, 14, 42].forEach((vx, idx) => {
+// 2) 중앙 터미널 밀착 + ㄱ자 터미널 맞춤 ㄷ자 곡선형 3층 출발 고가도로 (스플라인 스윕)
+  const viaductPts = [
+    new THREE.Vector3(-76,  0.03, 146.0), // 서측 남단 지상 진입로 시점
+    new THREE.Vector3(-96,  0.40, 144.0), // 서측 곡선 램프 오르막 시작
+    new THREE.Vector3(-115, 2.10, 130.0), // 주차장 남서측 외곽 선회
+    new THREE.Vector3(-125, 4.80, 104.0), // 주차장 서측 외곽 상승
+    new THREE.Vector3(-124, 7.60, 72.0),  // 주차장 북서측 코너 우회
+    new THREE.Vector3(-106, 9.05, 50.0),  // ㄷ자 좌상단 곡선 진입 (서측 계류장 침범 제로)
+    new THREE.Vector3(-76,  9.55, 43.2),  // 국제선 전면 이격 우회 구간
+    new THREE.Vector3(-46,  9.65, 40.6),  // [중앙 밀착 시작] 여객터미널 3F 출발층 밀착
+    new THREE.Vector3(-8,   9.65, 40.4),  // [중앙 밀착 중심] 3F 중앙 승하차장
+    new THREE.Vector3(30,   9.65, 40.6),  // [중앙 밀착 끝] ㄱ자 꺾임 직전
+    new THREE.Vector3(56,   9.50, 46.2),  // ㄱ자 국내선 사선(-0.54 rad)에 맞춘 우회 시작
+    new THREE.Vector3(78,   8.55, 59.0),  // 국내선 건물과 주차장 사이 사선 통과 (건물·공항 침범 제로)
+    new THREE.Vector3(98,   6.75, 75.0),  // 국내선 남동측 외곽 곡선 선회
+    new THREE.Vector3(108,  4.50, 96.0),  // ㄷ자 우측 내리막 전환
+    new THREE.Vector3(102,  2.15, 120.0), // 주차장 동측 외곽 하강
+    new THREE.Vector3(85,   0.65, 138.0), // 남동측 지상 합류 곡선
+    new THREE.Vector3(65,   0.25, 144.5),
+    new THREE.Vector3(46,   0.03, 146.0)  // 동측 남단 지상 진출로 종점
+  ];
+  const viaductCurve = new THREE.CatmullRomCurve3(viaductPts, false, 'centripetal', 0.5);
+
+  // 고가도로 곡선 접선·경사각에 맞춰 주행/정차 차량 배치
+  const vRotMat = new THREE.Matrix4();
+  const vEuler = new THREE.Euler();
+  [0.16, 0.30, 0.42, 0.48, 0.54, 0.66, 0.80].forEach((u, idx) => {
+    const p = viaductCurve.getPointAt(u);
+    const t = viaductCurve.getTangentAt(u).normalize();
+    const hLen = Math.hypot(t.x, t.z) || 1;
+    const right = new THREE.Vector3(-t.z / hLen, 0, t.x / hLen);
+    const upVec = new THREE.Vector3().crossVectors(right, t).normalize();
+    const leftVec = new THREE.Vector3().crossVectors(upVec, t).normalize();
+    vRotMat.makeBasis(leftVec, upVec, t);
+    vEuler.setFromRotationMatrix(vRotMat, 'XYZ');
+
+    const laneOff = (idx % 2 === 0) ? -2.35 : 2.35;
     cars.push({
-      x: vx, y: 9.78, z: idx % 2 === 0 ? 38.4 : 43.2,
-      ry: Math.PI / 2,
-      color: idx % 2 === 0 ? 0xf97316 : carPalette[idx]
+      x: p.x + right.x * laneOff,
+      y: p.y + 0.04,
+      z: p.z + right.z * laneOff,
+      rx: vEuler.x,
+      ry: vEuler.y,
+      rz: vEuler.z,
+      color: idx % 2 === 0 ? 0xf97316 : carPalette[idx % carPalette.length]
     });
   });
 
@@ -2427,35 +2466,142 @@ function buildAirportExteriorBackdrop() {
     createInstancedMeshFromList(carGeos.tailGeo, NIGHT_ENV.carTaillightMat, cars)
   );
 
-  // 2) 여객터미널 3층 출발 고가도로 & LED 가로등 인스턴싱
+  // 수평 유지(횡경사 뒤틀림 방지) 3D 곡선 도로 단면 스윕 생성기
+  function buildCurvedViaductGeo(curve, segs, quadFaces, texRepeatLen = 14, skipFn = null) {
+    const totalLen = curve.getLength();
+    const frames = [];
+    for (let i = 0; i <= segs; i++) {
+      const u = i / segs;
+      const p = curve.getPointAt(u);
+      const t = curve.getTangentAt(u);
+      const hLen = Math.hypot(t.x, t.z) || 1;
+      const right = new THREE.Vector3(-t.z / hLen, 0, t.x / hLen);
+      const up = new THREE.Vector3().crossVectors(right, t).normalize();
+      frames.push({ p, right, up, vCoord: (u * totalLen) / texRepeatLen });
+    }
+    const pos = [], uv = [];
+    const pt = (fr, rOff, yOff) => [
+      fr.p.x + fr.right.x * rOff + fr.up.x * yOff,
+      fr.p.y + fr.right.y * rOff + fr.up.y * yOff,
+      fr.p.z + fr.right.z * rOff + fr.up.z * yOff
+    ];
+    for (let i = 0; i < segs; i++) {
+      const f0 = frames[i], f1 = frames[i + 1];
+      if (skipFn && skipFn(f0.p, f1.p)) continue;
+      for (let q = 0; q < quadFaces.length; q++) {
+        const [r1, y1, r2, y2, u1, u2] = quadFaces[q];
+        const A = pt(f0, r1, y1), B = pt(f0, r2, y2), C = pt(f1, r1, y1), D = pt(f1, r2, y2);
+        pos.push(...A, ...B, ...D, ...A, ...D, ...C);
+        uv.push(u1, f0.vCoord, u2, f0.vCoord, u2, f1.vCoord, u1, f0.vCoord, u2, f1.vCoord, u1, f1.vCoord);
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    geo.computeVertexNormals();
+    return geo;
+  }
+
   const concreteMat = new THREE.MeshStandardMaterial({ map: PROC_TEX.concrete, bumpMap: PROC_TEX.concreteBump, bumpScale: 0.03, color: 0xdbe2ea, roughness: 0.78 });
   const deckRoadMat = new THREE.MeshStandardMaterial({ map: PROC_TEX.asphalt, roughness: 0.85 });
-  const railMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.45 });
+  const railMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.45, roughness: 0.4 });
 
-  const deck = new THREE.Mesh(new THREE.BoxGeometry(195, 1.1, 13), concreteMat);
-  deck.position.set(-18, 9.2, 41); deck.castShadow = true; deck.receiveShadow = true;
-  const deckAsphalt = new THREE.Mesh(new THREE.PlaneGeometry(195, 11.2), deckRoadMat);
-  deckAsphalt.rotation.x = -Math.PI / 2; deckAsphalt.position.set(-18, 9.78, 41); deckAsphalt.receiveShadow = true;
-  const railF = new THREE.Mesh(new THREE.BoxGeometry(195, 0.9, 0.35), railMat); railF.position.set(-18, 10.2, 47.3);
-  const railB = new THREE.Mesh(new THREE.BoxGeometry(195, 0.9, 0.35), railMat); railB.position.set(-18, 10.2, 34.7);
-  exteriorBackdropGroup.add(deck, deckAsphalt, railF, railB);
+  // 사다리꼴 콘크리트 박스거더 상판 + 아스팔트 노면 + 황색 갓길 차선 + 양측 방호벽 난간
+  const VIA_SEGS = 104;
+  const girderMesh = new THREE.Mesh(buildCurvedViaductGeo(viaductCurve, VIA_SEGS, [
+    [-5.85, -0.02,  5.85, -0.02, 0, 1],
+    [ 5.85, -0.02,  4.10, -1.10, 0, 0.25],
+    [ 4.10, -1.10, -4.10, -1.10, 0, 0.8],
+    [-4.10, -1.10, -5.85, -0.02, 0, 0.25]
+  ], 14), concreteMat);
+  girderMesh.castShadow = true; girderMesh.receiveShadow = true;
 
-  const pillars = [];
-  for (let px = -102; px <= 68; px += 24) pillars.push({ x: px, y: 4.6, z: 41 });
-  exteriorBackdropGroup.add(createInstancedMeshFromList(new THREE.CylinderGeometry(1.1, 1.35, 9.2, 12), concreteMat, pillars, { castShadow: true, receiveShadow: true }));
+  const asphaltMesh = new THREE.Mesh(buildCurvedViaductGeo(viaductCurve, VIA_SEGS, [
+    [-5.15, 0.025, 5.15, 0.025, 0, 1]
+  ], 12), deckRoadMat);
+  asphaltMesh.receiveShadow = true;
 
-  [-1, 1].forEach((side) => {
-    const ramp = new THREE.Mesh(new THREE.BoxGeometry(58, 0.9, 11), concreteMat);
-    ramp.position.set(-18 + side * 124, 4.9, 41);
-    ramp.rotation.z = side * -0.16;
-    ramp.castShadow = true;
-    exteriorBackdropGroup.add(ramp);
-  });
+  const edgeLineMesh = new THREE.Mesh(buildCurvedViaductGeo(viaductCurve, VIA_SEGS, [
+    [-4.85, 0.045, -4.68, 0.045, 0, 1],
+    [ 4.68, 0.045,  4.85, 0.045, 0, 1]
+  ], 12), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
 
-  // 고가도로 & 주차장 LED 가로등 인스턴싱
+  // 내측(터미널 측) 난간은 중앙 터미널 밀착 승하차 구간(x: -46 ~ +30)만 개방하여 터미널과 직결
+  const innerRailMesh = new THREE.Mesh(buildCurvedViaductGeo(viaductCurve, VIA_SEGS, [
+    [-5.82, 0.82, -5.42, 0.82, 0, 1],
+    [-5.42, 0.82, -5.42, -0.02, 0, 1],
+    [-5.82, -0.02, -5.82, 0.82, 0, 1]
+  ], 10, (p0, p1) => {
+    const mx = (p0.x + p1.x) * 0.5, mz = (p0.z + p1.z) * 0.5;
+    return (mx > -46 && mx < 30 && mz < 44);
+  }), railMat);
+
+  const outerRailMesh = new THREE.Mesh(buildCurvedViaductGeo(viaductCurve, VIA_SEGS, [
+    [ 5.42, 0.82,  5.82, 0.82, 0, 1],
+    [ 5.82, 0.82,  5.82, -0.02, 0, 1],
+    [ 5.42, -0.02, 5.42, 0.82, 0, 1]
+  ], 10), railMat);
+
+  // 중앙부만 터미널 3F 출발층 벽면(z=34.5)과 일체형으로 붙어있는 승하차 보도 데크
+  const centerAttachDeck = new THREE.Mesh(new THREE.BoxGeometry(76, 0.95, 2.4), concreteMat);
+  centerAttachDeck.position.set(-8, 9.32, 34.4);
+  centerAttachDeck.castShadow = true; centerAttachDeck.receiveShadow = true;
+
+  // ㄷ자 고가도로 양끝이 자연스럽게 합류하는 남측 지상 공항순환도로 (z = 146)
+  const southGroundRoad = new THREE.Mesh(new THREE.PlaneGeometry(236, 12), deckRoadMat);
+  southGroundRoad.rotation.x = -Math.PI / 2;
+  southGroundRoad.position.set(-14, 0.026, 146);
+  southGroundRoad.receiveShadow = true;
+  const southCenterLine = new THREE.Mesh(new THREE.PlaneGeometry(228, 0.25), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
+  southCenterLine.rotation.x = -Math.PI / 2;
+  southCenterLine.position.set(-14, 0.035, 146);
+
+  exteriorBackdropGroup.add(girderMesh, asphaltMesh, edgeLineMesh, innerRailMesh, outerRailMesh, centerAttachDeck, southGroundRoad, southCenterLine);
+
+  // 곡선 고가도로 중앙 백색 점선 & 높이 자동 맞춤 원형 교각 인스턴싱
+  const centerDashes = [], pillars = [];
+  for (let i = 1; i < VIA_SEGS; i += 2) {
+    const u = i / VIA_SEGS;
+    const p = viaductCurve.getPointAt(u);
+    const t = viaductCurve.getTangentAt(u).normalize();
+    const hLen = Math.hypot(t.x, t.z) || 1;
+    const right = new THREE.Vector3(-t.z / hLen, 0, t.x / hLen);
+    const upVec = new THREE.Vector3().crossVectors(right, t).normalize();
+    const leftVec = new THREE.Vector3().crossVectors(upVec, t).normalize();
+    vRotMat.makeBasis(leftVec, upVec, t);
+    vEuler.setFromRotationMatrix(vRotMat, 'XYZ');
+    centerDashes.push({ x: p.x, y: p.y + 0.045, z: p.z, rx: vEuler.x, ry: vEuler.y, rz: vEuler.z, sx: 0.18, sy: 0.02, sz: 2.8 });
+  }
+  for (let k = 1; k <= 15; k++) {
+    const u = 0.08 + (k / 16) * 0.84;
+    const p = viaductCurve.getPointAt(u);
+    if (p.y < 2.2) continue;
+    if (Math.hypot(p.x + 15, p.z - 42) < 4.5) continue; // 플레이어 기본 스폰 위치 보호
+    pillars.push({ x: p.x, y: 0, z: p.z, sx: 1, sy: p.y - 0.92, sz: 1 });
+  }
+  const unitPierGeo = new THREE.CylinderGeometry(0.95, 1.25, 1.0, 14);
+  unitPierGeo.translate(0, 0.5, 0);
+  exteriorBackdropGroup.add(
+    createInstancedMeshFromList(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0xf8fafc }), centerDashes),
+    createInstancedMeshFromList(unitPierGeo, concreteMat, pillars, { castShadow: true, receiveShadow: true })
+  );
+
+  // 곡선 고가도로 외측 난간 및 주차장 LED 가로등 인스턴싱
   const streetLights = [];
+  for (let k = 0; k <= 12; k++) {
+    const u = 0.08 + (k / 12) * 0.84;
+    const p = viaductCurve.getPointAt(u);
+    const t = viaductCurve.getTangentAt(u);
+    const hLen = Math.hypot(t.x, t.z) || 1;
+    const rx = -t.z / hLen, rz = t.x / hLen; // 도로 외측 방향(+right)
+    streetLights.push({
+      x: p.x + rx * 5.62,
+      y: p.y + 0.78,
+      z: p.z + rz * 5.62,
+      ry: Math.atan2(-rx, -rz) // 가로등 헤드가 항상 곡선 차로 안쪽을 향함
+    });
+  }
   for (let lx = -96; lx <= 64; lx += 26) {
-    streetLights.push({ x: lx, y: 9.8, z: 34.9, ry: 0 });
     streetLights.push({ x: lx, y: 0, z: 66.5, ry: 0 });
     streetLights.push({ x: lx, y: 0, z: 106.5, ry: Math.PI });
   }
@@ -2997,9 +3143,12 @@ initProceduralTextures();
   airportWorldGroup.add(cargoBldg);
 
 // 여객터미널 남측 랜드사이드 도로 & 78그루 프로시저럴 워싱턴야자수 인스턴싱
-  const landRoad = new THREE.Mesh(new THREE.PlaneGeometry(240, 14), taxiMat);
-  landRoad.rotation.x = -Math.PI / 2; landRoad.position.set(-15, 0.03, 48); landRoad.receiveShadow = true;
-  airportWorldGroup.add(landRoad);
+  const landRoad = new THREE.Mesh(new THREE.PlaneGeometry(180, 13), taxiMat);
+  landRoad.rotation.x = -Math.PI / 2; landRoad.position.set(-34, 0.03, 47.5); landRoad.receiveShadow = true;
+  const domLandRoad = new THREE.Mesh(new THREE.PlaneGeometry(78, 12), taxiMat);
+  domLandRoad.rotation.x = -Math.PI / 2; domLandRoad.rotation.z = -0.54;
+  domLandRoad.position.set(91, 0.03, 65.6); domLandRoad.receiveShadow = true;
+  airportWorldGroup.add(landRoad, domLandRoad);
   buildInstancedPalmTrees(airportWorldGroup);
 
 
@@ -4195,8 +4344,8 @@ function focusCameraZone(zone) {
   } else if (zone === 'tower') {
     camOrbit.target.set(TOWER_POS.x, 22, TOWER_POS.z); camOrbit.radius = 75 * mScale; camOrbit.phi = 1.1; camOrbit.theta = 0.55;
   } else if (zone === 'viaductParking') {
-    camOrbit.target.set(-18, 6, 68); camOrbit.radius = 128 * mScale; camOrbit.phi = 1.08; camOrbit.theta = 0.35;
-    showToast('🛣️ 3층 출발 고가도로와 대규모 전면 주차장입니다.');
+    camOrbit.target.set(-8, 6, 84); camOrbit.radius = 168 * mScale; camOrbit.phi = 1.02; camOrbit.theta = 0.25;
+    showToast('🛣️ 중앙 터미널 밀착 · ㄱ자 우회 ㄷ자형 3층 출발 고가도로와 전면 주차장입니다.');
   } else if (zone === 'dreamTower') {
     camOrbit.target.set(-45, 42, 295); camOrbit.radius = 155 * mScale; camOrbit.phi = 1.18; camOrbit.theta = Math.PI + 0.32;
     showToast('🏙️ 제주 노형 드림타워(38층 트윈 타워) 랜드마크입니다.');
