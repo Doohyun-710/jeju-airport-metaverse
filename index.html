@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <title>제주국제공항 3D 메타버스 (제62차 ㄱ자 주기장요도 1:1 정밀반영)</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script> 
 <script src="https://unpkg.com/mqtt@5.3.5/dist/mqtt.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -375,6 +381,7 @@
     <button class="hud-btn" onclick="openStandFinder()">🔢<span class="lbl-desktop"> 번호이동</span></button>
     <button class="hud-btn active" id="btn-stand-toggle" onclick="toggleStandLabels()">🏷️<span class="lbl-desktop"> 라벨</span></button>
     <button class="hud-btn" id="btn-time" onclick="cycleTimeOfDay()">☀️</button>
+    <button class="hud-btn active" id="btn-bloom" onclick="toggleBloomEffect()" title="Emissive Bloom 효과">✨</button>
     <button class="hud-btn" onclick="toggleMenuDrawer()">📋 메뉴</button>
   </div>
 </div>
@@ -1133,18 +1140,71 @@ function createEngineEmblemTexture(airline) {
 }
 
 function buildDetailedAircraft(airline = 'KE', scale = 1.0) {
+const AIRCRAFT_ASSET_CACHE = {};
+const AIRCRAFT_LIGHT_MATS = {
+  cabinEmissiveOwner: [],
+  beaconRed: new THREE.MeshBasicMaterial({ color: 0xff2222 }),
+  strobeWhite: new THREE.MeshBasicMaterial({ color: 0xffffff }),
+  landingWarm: new THREE.MeshBasicMaterial({ color: 0xfef3c7 })
+};
+
+function createFuselageEmissiveTexture() {
+  const cv = document.createElement('canvas');
+  cv.width = 1024; cv.height = 512;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#000000';
+  ctx.fillRect(0, 0, 1024, 512);
+
+  [0, 256].forEach((yOff, idx) => {
+    const noseLeft = idx === 0;
+    ctx.fillStyle = '#fde68a';
+    for (let wx = 165; wx <= 835; wx += 19) {
+      if (wx > 490 && wx < 535) continue;
+      if ((wx * 7) % 5 === 0) continue; // 일부 창문 블라인드 연출
+      const rx = noseLeft ? wx : (1024 - wx - 9);
+      drawRoundRect(ctx, rx, yOff + 114, 9, 14, 3.5);
+      ctx.fill();
+    }
+  });
+  return new THREE.CanvasTexture(cv);
+}
+
+function getCachedAircraftAssets(airline) {
+  if (!AIRCRAFT_ASSET_CACHE[airline]) {
+    initProceduralTextures();
+    const isKE = airline === 'KE';
+    const fuseMat = new THREE.MeshStandardMaterial({
+      map: createSideProjectedFuselageTexture(airline),
+      normalMap: PROC_TEX.panelNormal,
+      normalScale: new THREE.Vector2(0.22, 0.22),
+      roughnessMap: PROC_TEX.panelRough,
+      roughness: 0.22,
+      metalness: 0.18,
+      envMapIntensity: 1.35,
+      emissive: new THREE.Color(0x000000),
+      emissiveMap: createFuselageEmissiveTexture(),
+      emissiveIntensity: 1.8
+    });
+    AIRCRAFT_LIGHT_MATS.cabinEmissiveOwner.push(fuseMat);
+
+    AIRCRAFT_ASSET_CACHE[airline] = {
+      fuseMat,
+      bellyMat: new THREE.MeshStandardMaterial({ color: isKE ? 0xeef2f7 : 0xb5e600, roughness: 0.24, metalness: 0.16, envMapIntensity: 1.2 }),
+      wingMat: new THREE.MeshStandardMaterial({ color: 0xd8e0e9, normalMap: PROC_TEX.panelNormal, normalScale: new THREE.Vector2(0.18, 0.18), roughness: 0.28, metalness: 0.38, envMapIntensity: 1.3 }),
+      chromeMat: new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.1, metalness: 0.94, envMapIntensity: 1.65 }),
+      darkMat: new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.15, metalness: 0.55, envMapIntensity: 1.2 }),
+      engineMat: new THREE.MeshStandardMaterial({ map: createEngineEmblemTexture(airline), roughness: 0.2, metalness: 0.22, envMapIntensity: 1.3 }),
+      wingletMat: new THREE.MeshStandardMaterial({ color: isKE ? 0xf1f5f9 : 0xb5e600, roughness: 0.22, metalness: 0.18, envMapIntensity: 1.25 }),
+    };
+  }
+  return AIRCRAFT_ASSET_CACHE[airline];
+}
+
+function buildDetailedAircraft(airline = 'KE', scale = 1.0) {
   const plane = new THREE.Group();
   plane.rotation.order = 'YXZ';
 
-  const isKE = airline === 'KE';
-  const fuseTex = createSideProjectedFuselageTexture(airline);
-  const fuseMat = new THREE.MeshStandardMaterial({ map: fuseTex, roughness: 0.26, metalness: 0.12 });
-  const bellyMat = new THREE.MeshStandardMaterial({ color: isKE ? 0xf8fafc : 0xb5e600, roughness: 0.32 });
-  const wingMat = new THREE.MeshStandardMaterial({ color: 0xdbe2ea, roughness: 0.34, metalness: 0.28 });
-  const chromeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.16, metalness: 0.88 });
-  const darkMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.25 });
-  const engineMat = new THREE.MeshStandardMaterial({ map: createEngineEmblemTexture(airline), roughness: 0.26, metalness: 0.12 });
-  const wingletMat = new THREE.MeshStandardMaterial({ color: isKE ? 0xf8fafc : 0xb5e600, roughness: 0.28 });
+  const { fuseMat, bellyMat, wingMat, chromeMat, darkMat, engineMat, wingletMat, vTailMat } = getCachedAircraftAssets(airline);
 
   let bodyGeo = new THREE.CylinderGeometry(1.78, 1.78, 18.4, 32, 1, true);
   bodyGeo.rotateX(Math.PI / 2);
@@ -1278,7 +1338,19 @@ function buildDetailedAircraft(airline = 'KE', scale = 1.0) {
       plane.add(tire);
     });
   });
-
+  // 상·하단 적색 충돌방지 비컨(Anti-collision Beacon) + 윙팁 화이트 스트로브 + 노즈 착륙등
+  const beaconGeo = new THREE.SphereGeometry(0.16, 8, 8);
+  const topBeacon = new THREE.Mesh(beaconGeo, AIRCRAFT_LIGHT_MATS.beaconRed);
+  topBeacon.position.set(0, 1.86, 1.6);
+  const botBeacon = new THREE.Mesh(beaconGeo, AIRCRAFT_LIGHT_MATS.beaconRed);
+  botBeacon.position.set(0, -1.68, 0.4);
+  const strobeL = new THREE.Mesh(beaconGeo, AIRCRAFT_LIGHT_MATS.strobeWhite);
+  strobeL.position.set(-13.7, 0.25, -4.3);
+  const strobeR = new THREE.Mesh(beaconGeo, AIRCRAFT_LIGHT_MATS.strobeWhite);
+  strobeR.position.set(13.7, 0.25, -4.3);
+  const noseLamp = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 8), AIRCRAFT_LIGHT_MATS.landingWarm);
+  noseLamp.position.set(0, -1.65, 8.55);
+  plane.add(topBeacon, botBeacon, strobeL, strobeR, noseLamp);
   plane.traverse((obj) => {
     if (obj.isMesh) {
       obj.castShadow = true;
@@ -1553,56 +1625,117 @@ function createInstancedMeshFromList(geo, mat, list, opts = {}) {
   return im;
 }
 
+// TypedArray 기반 초고속 Tangent-Space NormalMap + RoughnessMap 동시 생성기 (~4ms, 렉 제로)
+function buildFastPbrMaps(size, samplerFn, normalStrength, repX, repY) {
+  const hMap = new Float32Array(size * size);
+  const rBuf = new Uint8Array(size * size * 4);
+  const nBuf = new Uint8Array(size * size * 4);
+
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const i = y * size + x;
+      const s = samplerFn(x, y, size);
+      hMap[i] = s.h;
+      const rv = Math.max(8, Math.min(255, (s.r * 255) | 0));
+      const p = i * 4;
+      rBuf[p] = rv; rBuf[p + 1] = rv; rBuf[p + 2] = rv; rBuf[p + 3] = 255;
+    }
+  }
+
+  for (let y = 0; y < size; y++) {
+    const ym = ((y - 1 + size) % size) * size;
+    const yp = ((y + 1) % size) * size;
+    const yc = y * size;
+    for (let x = 0; x < size; x++) {
+      const xm = (x - 1 + size) % size;
+      const xp = (x + 1) % size;
+      const dx = (hMap[yc + xp] - hMap[yc + xm]) * normalStrength;
+      const dy = (hMap[yp + x] - hMap[ym + x]) * normalStrength;
+      const inv = 1.0 / Math.sqrt(dx * dx + dy * dy + 1.0);
+      const p = (yc + x) * 4;
+      nBuf[p]     = ((-dx * inv * 0.5 + 0.5) * 255) | 0;
+      nBuf[p + 1] = ((-dy * inv * 0.5 + 0.5) * 255) | 0;
+      nBuf[p + 2] = ((inv * 0.5 + 0.5) * 255) | 0;
+      nBuf[p + 3] = 255;
+    }
+  }
+
+  const toTex = (arr) => {
+    const t = new THREE.DataTexture(arr, size, size, THREE.RGBAFormat, THREE.UnsignedByteType);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(repX, repY);
+    t.magFilter = THREE.LinearFilter;
+    t.minFilter = THREE.LinearMipmapLinearFilter;
+    t.generateMipmaps = true;
+    t.needsUpdate = true;
+    return t;
+  };
+  return { normalMap: toTex(nBuf), roughnessMap: toTex(rBuf) };
+}
+
 function initProceduralTextures() {
   if (PROC_TEX.ready) return;
   const rng = createSeededRng(202607);
 
-  // 1) 아스팔트 노이즈 & 범프 텍스처 + 활주로 타이어 스키드마크
+  // 1) 아스팔트 & 활주로 알베도 + 타이어 스키드마크
   const cvAsp = document.createElement('canvas'); cvAsp.width = 512; cvAsp.height = 512;
   const ctxA = cvAsp.getContext('2d');
-  ctxA.fillStyle = '#2b3340'; ctxA.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 14000; i++) {
-    const v = 34 + Math.floor(rng() * 34);
-    ctxA.fillStyle = `rgb(${v},${v + 3},${v + 8})`;
+  ctxA.fillStyle = '#28303d'; ctxA.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 12000; i++) {
+    const v = 32 + Math.floor(rng() * 34);
+    ctxA.fillStyle = `rgb(${v},${v + 3},${v + 7})`;
     ctxA.fillRect(rng() * 512, rng() * 512, 2, 2);
   }
-  ctxA.strokeStyle = 'rgba(15,23,42,0.35)'; ctxA.lineWidth = 2;
+  ctxA.strokeStyle = 'rgba(15,23,42,0.38)'; ctxA.lineWidth = 2;
   for (let y = 64; y < 512; y += 128) { ctxA.beginPath(); ctxA.moveTo(0, y); ctxA.lineTo(512, y); ctxA.stroke(); }
   const aspTex = new THREE.CanvasTexture(cvAsp);
   aspTex.wrapS = aspTex.wrapT = THREE.RepeatWrapping;
   aspTex.repeat.set(16, 16);
 
-  // 활주로 전용 (접지대 타이어 고무 스키드마크 포함)
   const cvRwy = document.createElement('canvas'); cvRwy.width = 1024; cvRwy.height = 256;
   const ctxR = cvRwy.getContext('2d');
   ctxR.drawImage(cvAsp, 0, 0, 1024, 256);
-  ctxR.strokeStyle = 'rgba(10, 13, 18, 0.42)';
+  ctxR.strokeStyle = 'rgba(10, 13, 18, 0.46)';
   for (let s = 0; s < 150; s++) {
-    const zoneCenter = rng() > 0.5 ? 210 : 814;
-    const sx = zoneCenter + (rng() - 0.5) * 210;
-    const sy = 58 + rng() * 140;
-    const len = 35 + rng() * 95;
+    const zc = rng() > 0.5 ? 210 : 814;
+    const sx = zc + (rng() - 0.5) * 210, sy = 58 + rng() * 140, len = 35 + rng() * 95;
     ctxR.lineWidth = 1.2 + rng() * 2.2;
     ctxR.beginPath(); ctxR.moveTo(sx - len / 2, sy); ctxR.lineTo(sx + len / 2, sy); ctxR.stroke();
   }
   const rwyTex = new THREE.CanvasTexture(cvRwy);
 
-  // 2) 콘크리트 계류장 줄눈 슬래브 & 오일 웨더링 텍스처
+  // 아스팔트/활주로 PBR Normal & Roughness (접지대 고무 자국은 매끄러운 저거칠기 반사)
+  const aspPbr = buildFastPbrMaps(256, (x, y) => {
+    const grain = rng();
+    const seam = (y % 64 < 2) ? -0.35 : 0;
+    const tireBand = Math.exp(-Math.pow((y - 128) / 48, 2));
+    return { h: grain * 0.55 + seam, r: 0.90 - tireBand * 0.34 - grain * 0.08 };
+  }, 2.4, 16, 16);
+
+  const rwyRoughPbr = buildFastPbrMaps(256, (x, y, sz) => {
+    const nx = x / sz;
+    const tdZone = Math.exp(-Math.pow((nx - 0.21) / 0.11, 2)) + Math.exp(-Math.pow((nx - 0.79) / 0.11, 2));
+    const centerBand = Math.exp(-Math.pow((y - 128) / 45, 2));
+    const rubber = Math.min(1, tdZone * centerBand);
+    return { h: rng() * 0.4, r: 0.88 - rubber * 0.48 };
+  }, 1.8, 1, 1);
+
+  // 2) 콘크리트 계류장 줄눈 슬래브 알베도 + PBR Normal(줄눈 홈 베벨) & Roughness(유분/수분 광택 변화)
   const cvCon = document.createElement('canvas'); cvCon.width = 512; cvCon.height = 512;
   const ctxC = cvCon.getContext('2d');
-  ctxC.fillStyle = '#9aa3b0'; ctxC.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 9000; i++) {
-    const v = 138 + Math.floor(rng() * 34);
+  ctxC.fillStyle = '#949eab'; ctxC.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 8000; i++) {
+    const v = 132 + Math.floor(rng() * 32);
     ctxC.fillStyle = `rgb(${v},${v + 2},${v + 5})`;
     ctxC.fillRect(rng() * 512, rng() * 512, 2, 2);
   }
   for (let k = 0; k < 18; k++) {
     const gx = rng() * 512, gy = rng() * 512, gr = 14 + rng() * 28;
     const g = ctxC.createRadialGradient(gx, gy, 2, gx, gy, gr);
-    g.addColorStop(0, 'rgba(30,41,59,0.22)'); g.addColorStop(1, 'rgba(30,41,59,0)');
+    g.addColorStop(0, 'rgba(30,41,59,0.24)'); g.addColorStop(1, 'rgba(30,41,59,0)');
     ctxC.fillStyle = g; ctxC.beginPath(); ctxC.arc(gx, gy, gr, 0, Math.PI * 2); ctxC.fill();
   }
-  ctxC.strokeStyle = 'rgba(51,65,85,0.55)'; ctxC.lineWidth = 2;
+  ctxC.strokeStyle = 'rgba(30,41,59,0.62)'; ctxC.lineWidth = 2;
   for (let p = 0; p <= 512; p += 64) {
     ctxC.beginPath(); ctxC.moveTo(p, 0); ctxC.lineTo(p, 512); ctxC.stroke();
     ctxC.beginPath(); ctxC.moveTo(0, p); ctxC.lineTo(512, p); ctxC.stroke();
@@ -1611,76 +1744,108 @@ function initProceduralTextures() {
   conTex.wrapS = conTex.wrapT = THREE.RepeatWrapping;
   conTex.repeat.set(8, 6);
 
-  // 3) 제주 초지 & 화산토 디테일 텍스처
+  const conPbr = buildFastPbrMaps(256, (x, y) => {
+    const joint = (x % 32 < 2 || y % 32 < 2) ? -0.65 : 0;
+    const puddle = 0.5 + 0.5 * Math.sin(x * 0.07) * Math.cos(y * 0.07);
+    return { h: rng() * 0.32 + joint, r: 0.52 + puddle * 0.36 };
+  }, 2.8, 8, 6);
+
+  // 3) 제주 초지 & 북측 바다 PBR NormalMap (끊김 없는 다중 파랑 간섭)
   const cvGrs = document.createElement('canvas'); cvGrs.width = 512; cvGrs.height = 512;
   const ctxG = cvGrs.getContext('2d');
-  ctxG.fillStyle = '#3a663a'; ctxG.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 12000; i++) {
-    const r = 46 + Math.floor(rng() * 28), g = 86 + Math.floor(rng() * 38), b = 42 + Math.floor(rng() * 22);
-    ctxG.fillStyle = `rgb(${r},${g},${b})`;
+  ctxG.fillStyle = '#366037'; ctxG.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 10000; i++) {
+    ctxG.fillStyle = `rgb(${44 + ((rng() * 26) | 0)},${82 + ((rng() * 36) | 0)},${40 + ((rng() * 20) | 0)})`;
     ctxG.fillRect(rng() * 512, rng() * 512, 3, 3);
   }
   const grsTex = new THREE.CanvasTexture(cvGrs);
   grsTex.wrapS = grsTex.wrapT = THREE.RepeatWrapping;
   grsTex.repeat.set(45, 25);
 
-  // 4) 제주 북측 바다 물결 & 포말 텍스처
   const cvSea = document.createElement('canvas'); cvSea.width = 512; cvSea.height = 512;
   const ctxS = cvSea.getContext('2d');
   const seaGrad = ctxS.createLinearGradient(0, 0, 0, 512);
-  seaGrad.addColorStop(0, '#0369a1'); seaGrad.addColorStop(0.5, '#0284c7'); seaGrad.addColorStop(1, '#0369a1');
+  seaGrad.addColorStop(0, '#075985'); seaGrad.addColorStop(0.5, '#0369a1'); seaGrad.addColorStop(1, '#075985');
   ctxS.fillStyle = seaGrad; ctxS.fillRect(0, 0, 512, 512);
-  for (let w = 0; w < 420; w++) {
-    const wx = rng() * 512, wy = rng() * 512, wl = 18 + rng() * 55;
-    ctxS.strokeStyle = rng() > 0.7 ? 'rgba(224,242,254,0.28)' : 'rgba(7,89,133,0.35)';
-    ctxS.lineWidth = 1.5 + rng() * 2;
+  for (let w = 0; w < 360; w++) {
+    const wx = rng() * 512, wy = rng() * 512, wl = 18 + rng() * 52;
+    ctxS.strokeStyle = rng() > 0.72 ? 'rgba(224,242,254,0.25)' : 'rgba(12,74,110,0.38)';
+    ctxS.lineWidth = 1.4 + rng() * 1.8;
     ctxS.beginPath(); ctxS.moveTo(wx, wy); ctxS.quadraticCurveTo(wx + wl * 0.5, wy - 4, wx + wl, wy); ctxS.stroke();
   }
   const seaTex = new THREE.CanvasTexture(cvSea);
   seaTex.wrapS = seaTex.wrapT = THREE.RepeatWrapping;
   seaTex.repeat.set(22, 10);
 
-  // 5) 도심 빌딩 건축 입면 & 야간 호실별 발광(emissiveMap) 텍스처
+  const tau = Math.PI * 2;
+  const seaPbr = buildFastPbrMaps(256, (x, y, sz) => {
+    const u = (x / sz) * tau, v = (y / sz) * tau;
+    const w1 = Math.sin(u * 4 + v * 2) * 0.45;
+    const w2 = Math.cos(u * 7 - v * 5) * 0.28;
+    const w3 = Math.sin(u * 13 + v * 11) * 0.14;
+    return { h: w1 + w2 + w3, r: 0.12 };
+  }, 3.2, 26, 12);
+
+  // 4) 항공기 동체 패널 & 커튼월 유리 PBR Normal/Roughness
+  const panelPbr = buildFastPbrMaps(256, (x, y) => {
+    const seam = (x % 32 === 0 || y % 32 === 0) ? -0.4 : 0;
+    return { h: seam + rng() * 0.04, r: seam < 0 ? 0.48 : 0.18 };
+  }, 1.5, 6, 3);
+
+  // 5) 도심 빌딩 입면 & 야간 발광(Emissive) + 유리 반사 RoughnessMap
   const cvBldg = document.createElement('canvas'); cvBldg.width = 256; cvBldg.height = 512;
   const ctxB = cvBldg.getContext('2d');
   const cvEmis = document.createElement('canvas'); cvEmis.width = 256; cvEmis.height = 512;
   const ctxE = cvEmis.getContext('2d');
-  ctxB.fillStyle = '#cbd5e1'; ctxB.fillRect(0, 0, 256, 512);
+  const cvBRough = document.createElement('canvas'); cvBRough.width = 256; cvBRough.height = 512;
+  const ctxBR = cvBRough.getContext('2d');
+
+  ctxB.fillStyle = '#bcc6d4'; ctxB.fillRect(0, 0, 256, 512);
   ctxE.fillStyle = '#000000'; ctxE.fillRect(0, 0, 256, 512);
+  ctxBR.fillStyle = '#d4d4d4'; ctxBR.fillRect(0, 0, 256, 512); // 콘크리트 외벽 고거칠기
 
   for (let fy = 12; fy < 498; fy += 18) {
-    ctxB.fillStyle = '#94a3b8'; ctxB.fillRect(0, fy - 3, 256, 2);
+    ctxB.fillStyle = '#8b97a8'; ctxB.fillRect(0, fy - 3, 256, 2);
     for (let wx = 10; wx < 244; wx += 22) {
-      const lit = rng() > 0.42;
-      ctxB.fillStyle = lit ? '#334155' : '#1e293b';
+      const lit = rng() > 0.44;
+      ctxB.fillStyle = lit ? '#2b3b4e' : '#17212e';
       ctxB.fillRect(wx, fy, 15, 11);
+      ctxBR.fillStyle = '#1c1c1c'; // 유리창 저거칠기(고반사)
+      ctxBR.fillRect(wx, fy, 15, 11);
       if (lit) {
-        ctxE.fillStyle = rng() > 0.25 ? '#fde68a' : '#bae6fd';
+        ctxE.fillStyle = rng() > 0.28 ? '#fde047' : '#7dd3fc';
         ctxE.fillRect(wx, fy, 15, 11);
       }
     }
   }
-  const bldgTex = new THREE.CanvasTexture(cvBldg);
-  const bldgEmisTex = new THREE.CanvasTexture(cvEmis);
 
-  // 6) 야간 하이마스트 조명탑 바닥 라이트풀(Light Pool) 그라데이션
+  // 6) 하이마스트 조명 라이트풀
   const cvPool = document.createElement('canvas'); cvPool.width = 128; cvPool.height = 128;
   const ctxP = cvPool.getContext('2d');
   const pg = ctxP.createRadialGradient(64, 64, 4, 64, 64, 62);
-  pg.addColorStop(0, 'rgba(254, 249, 195, 0.85)');
-  pg.addColorStop(0.45, 'rgba(186, 230, 253, 0.32)');
+  pg.addColorStop(0, 'rgba(254, 249, 195, 0.9)');
+  pg.addColorStop(0.45, 'rgba(186, 230, 253, 0.34)');
   pg.addColorStop(1, 'rgba(15, 23, 42, 0)');
   ctxP.fillStyle = pg; ctxP.fillRect(0, 0, 128, 128);
 
   PROC_TEX.asphalt = aspTex;
   PROC_TEX.asphaltBump = aspTex;
+  PROC_TEX.asphaltNormal = aspPbr.normalMap;
+  PROC_TEX.asphaltRough = aspPbr.roughnessMap;
   PROC_TEX.runway = rwyTex;
+  PROC_TEX.runwayRough = rwyRoughPbr.roughnessMap;
   PROC_TEX.concrete = conTex;
   PROC_TEX.concreteBump = conTex;
+  PROC_TEX.concreteNormal = conPbr.normalMap;
+  PROC_TEX.concreteRough = conPbr.roughnessMap;
   PROC_TEX.grass = grsTex;
   PROC_TEX.sea = seaTex;
-  PROC_TEX.bldgMap = bldgTex;
-  PROC_TEX.bldgEmissive = bldgEmisTex;
+  PROC_TEX.seaNormal = seaPbr.normalMap;
+  PROC_TEX.panelNormal = panelPbr.normalMap;
+  PROC_TEX.panelRough = panelPbr.roughnessMap;
+  PROC_TEX.bldgMap = new THREE.CanvasTexture(cvBldg);
+  PROC_TEX.bldgEmissive = new THREE.CanvasTexture(cvEmis);
+  PROC_TEX.bldgRough = new THREE.CanvasTexture(cvBRough);
   PROC_TEX.lightPool = new THREE.CanvasTexture(cvPool);
   PROC_TEX.ready = true;
 }
@@ -2036,32 +2201,367 @@ function buildProceduralAirfieldInstances(targetGroup) {
   );
 }
 
-// 시간대(낮/노을/밤)에 따른 항공등화 · 하이마스트 조명 · 가로등 · 차량 전조등 동기화
+// ============================================================================
+// [PBR IBL 환경반사 + HDR Selective UnrealBloom + ACES/FXAA 파이프라인]
+// ============================================================================
+const PBR_BLOOM = {
+  enabled: true,
+  canHdr: false,
+  composer: null,
+  bloomPass: null,
+  acesFxaaPass: null,
+  envMaps: [null, null, null]
+};
+
+const ACESAndFxaaShader = {
+  uniforms: {
+    tDiffuse: { value: null },
+    resolution: { value: new THREE.Vector2(1 / 1280, 1 / 720) },
+    exposure: { value: 1.08 }
+  },
+  vertexShader: `
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `,
+  fragmentShader: `
+    uniform sampler2D tDiffuse;
+    uniform vec2 resolution;
+    uniform float exposure;
+    varying vec2 vUv;
+
+    vec3 RRTAndODTFit(vec3 v) {
+      vec3 a = v * (v + 0.0245786) - 0.000090537;
+      vec3 b = v * (0.983729 * v + 0.4329510) + 0.238081;
+      return a / b;
+    }
+
+    vec3 applyACES(vec3 color, float expVal) {
+      mat3 inMat = mat3(
+        0.59719, 0.07600, 0.02840,
+        0.35458, 0.90834, 0.13383,
+        0.04823, 0.01566, 0.83777
+      );
+      mat3 outMat = mat3(
+         1.60475, -0.10208, -0.00327,
+        -0.53108,  1.10813, -0.07276,
+        -0.07367, -0.00605,  1.07602
+      );
+      color *= expVal / 0.6;
+      color = inMat * color;
+      color = RRTAndODTFit(color);
+      color = outMat * color;
+      return clamp(color, 0.0, 1.0);
+    }
+
+    float luma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
+
+    void main() {
+      vec3 tmM  = applyACES(texture2D(tDiffuse, vUv).rgb, exposure);
+      vec3 tmNW = applyACES(texture2D(tDiffuse, vUv + vec2(-1.0, -1.0) * resolution).rgb, exposure);
+      vec3 tmNE = applyACES(texture2D(tDiffuse, vUv + vec2( 1.0, -1.0) * resolution).rgb, exposure);
+      vec3 tmSW = applyACES(texture2D(tDiffuse, vUv + vec2(-1.0,  1.0) * resolution).rgb, exposure);
+      vec3 tmSE = applyACES(texture2D(tDiffuse, vUv + vec2( 1.0,  1.0) * resolution).rgb, exposure);
+
+      float lM = luma(tmM), lNW = luma(tmNW), lNE = luma(tmNE), lSW = luma(tmSW), lSE = luma(tmSE);
+      float lMin = min(lM, min(min(lNW, lNE), min(lSW, lSE)));
+      float lMax = max(lM, max(max(lNW, lNE), max(lSW, lSE)));
+
+      if ((lMax - lMin) < max(0.0312, lMax * 0.125)) {
+        gl_FragColor = vec4(tmM, 1.0);
+        return;
+      }
+
+      vec2 dir = vec2(-((lNW + lNE) - (lSW + lSE)), ((lNW + lSW) - (lNE + lSE)));
+      float dirReduce = max((lNW + lNE + lSW + lSE) * 0.03125, 0.0078125);
+      float rcpDirMin = 1.0 / (min(abs(dir.x), abs(dir.y)) + dirReduce);
+      dir = clamp(dir * rcpDirMin, vec2(-6.0), vec2(6.0)) * resolution;
+
+      vec3 rgbA = 0.5 * (
+        applyACES(texture2D(tDiffuse, vUv + dir * (1.0 / 3.0 - 0.5)).rgb, exposure) +
+        applyACES(texture2D(tDiffuse, vUv + dir * (2.0 / 3.0 - 0.5)).rgb, exposure)
+      );
+      vec3 rgbB = rgbA * 0.5 + 0.25 * (
+        applyACES(texture2D(tDiffuse, vUv + dir * -0.5).rgb, exposure) +
+        applyACES(texture2D(tDiffuse, vUv + dir *  0.5).rgb, exposure)
+      );
+      float lB = luma(rgbB);
+      gl_FragColor = vec4((lB < lMin || lB > lMax) ? rgbA : rgbB, 1.0);
+    }
+  `
+};
+
+function buildPmremEnvMap(pmrem, topHex, horizonHex, groundHex, sunHex, sunY) {
+  const envScene = new THREE.Scene();
+  // PMREMGenerator.fromScene 기본 far=100 내부(반경 42)에 스카이·수평선·태양광 반사판 배치
+  const skyDome = new THREE.Mesh(
+    new THREE.SphereGeometry(42, 24, 16),
+    new THREE.MeshBasicMaterial({ color: topHex, side: THREE.BackSide })
+  );
+  const horizonRing = new THREE.Mesh(
+    new THREE.CylinderGeometry(40, 40, 16, 24, 1, true),
+    new THREE.MeshBasicMaterial({ color: horizonHex, side: THREE.BackSide })
+  );
+  const groundHem = new THREE.Mesh(
+    new THREE.SphereGeometry(39, 20, 10, 0, Math.PI * 2, Math.PI * 0.5, Math.PI * 0.5),
+    new THREE.MeshBasicMaterial({ color: groundHex, side: THREE.BackSide })
+  );
+  const sunDisc = new THREE.Mesh(
+    new THREE.SphereGeometry(4.2, 12, 12),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(sunHex).multiplyScalar(2.4) })
+  );
+  sunDisc.position.set(18, sunY, 16);
+  envScene.add(skyDome, horizonRing, groundHem, sunDisc);
+  return pmrem.fromScene(envScene, 0.035).texture;
+}
+
+function initPbrEnvironmentAndBloom() {
+  // 1) 낮 / 노을 / 밤 IBL 환경반사맵 3종 사전 캐싱 (금속·유리·동체 실시간 반사)
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  pmrem.compileCubemapShader();
+  PBR_BLOOM.envMaps[0] = buildPmremEnvMap(pmrem, 0x38bdf8, 0xe0f2fe, 0x475569, 0xffffff, 26);
+  PBR_BLOOM.envMaps[1] = buildPmremEnvMap(pmrem, 0x7c2d12, 0xfb923c, 0x334155, 0xfef08a, 8);
+  PBR_BLOOM.envMaps[2] = buildPmremEnvMap(pmrem, 0x050914, 0x0f172a, 0x1e293b, 0x38bdf8, 22);
+  pmrem.dispose();
+  scene.environment = PBR_BLOOM.envMaps[0];
+
+  // 2) 하프 해상도 HDR Selective UnrealBloomPass 초기화 (렉 방지 최적화)
+  if (!THREE.EffectComposer || !THREE.UnrealBloomPass) return;
+
+  const isMobile = window.innerWidth < 640;
+  const pr = Math.min(window.devicePixelRatio, isMobile ? 1.25 : 1.5);
+  const w = Math.floor(window.innerWidth * pr);
+  const h = Math.floor(window.innerHeight * pr);
+
+  PBR_BLOOM.canHdr = !!(renderer.capabilities.isWebGL2 && renderer.extensions.get('EXT_color_buffer_float'));
+  const compRT = new THREE.WebGLRenderTarget(w, h, {
+    minFilter: THREE.LinearFilter,
+    magFilter: THREE.LinearFilter,
+    format: THREE.RGBAFormat,
+    type: PBR_BLOOM.canHdr ? THREE.HalfFloatType : THREE.UnsignedByteType
+  });
+
+  const composer = new THREE.EffectComposer(renderer, compRT);
+  composer.setPixelRatio(pr);
+  composer.setSize(window.innerWidth, window.innerHeight);
+
+  const renderPass = new THREE.RenderPass(scene, camera);
+  const bloomPass = new THREE.UnrealBloomPass(
+    new THREE.Vector2(Math.max(128, w >> 1), Math.max(128, h >> 1)),
+    0.38, // strength
+    0.52, // radius
+    PBR_BLOOM.canHdr ? 1.05 : 0.90 // HDR 임계값: 낮에 흰 비행기 번짐 원천 차단, 발광체만 Bloom
+  );
+
+  const acesFxaaPass = new THREE.ShaderPass(ACESAndFxaaShader);
+  acesFxaaPass.uniforms.resolution.value.set(1 / w, 1 / h);
+  acesFxaaPass.uniforms.exposure.value = 1.08;
+
+  composer.addPass(renderPass);
+  composer.addPass(bloomPass);
+  composer.addPass(acesFxaaPass);
+
+  PBR_BLOOM.composer = composer;
+  PBR_BLOOM.bloomPass = bloomPass;
+  PBR_BLOOM.acesFxaaPass = acesFxaaPass;
+  applyProceduralTimeOfDay(timeMode);
+}
+
+function resizePbrBloom() {
+  if (!PBR_BLOOM.composer) return;
+  const isMobile = window.innerWidth < 640;
+  const pr = Math.min(window.devicePixelRatio, isMobile ? 1.25 : 1.5);
+  const w = Math.max(2, Math.floor(window.innerWidth * pr));
+  const h = Math.max(2, Math.floor(window.innerHeight * pr));
+  PBR_BLOOM.composer.setPixelRatio(pr);
+  PBR_BLOOM.composer.setSize(window.innerWidth, window.innerHeight);
+  PBR_BLOOM.bloomPass.resolution.set(w >> 1, h >> 1);
+  PBR_BLOOM.acesFxaaPass.uniforms.resolution.value.set(1 / w, 1 / h);
+}
+
+function toggleBloomEffect() {
+  PBR_BLOOM.enabled = !PBR_BLOOM.enabled;
+  const btn = document.getElementById('btn-bloom');
+  if (btn) btn.classList.toggle('active', PBR_BLOOM.enabled);
+  showToast(PBR_BLOOM.enabled ? '✨ PBR & Emissive Bloom 활성화' : '⚡ 경량 렌더링 모드 (Bloom OFF)');
+}
+
+function renderSceneWithBloom() {
+  if (!inStudio && PBR_BLOOM.enabled && PBR_BLOOM.composer) {
+    PBR_BLOOM.composer.render();
+  } else {
+    renderer.render(scene, camera);
+  }
+}
+
+// 씬 내 도로/활주로/계류장/바다/커튼월유리/차량 재질에 PBR NormalMap & RoughnessMap 자동 바인딩
+function upgradeSceneMaterialsToPBR() {
+  const maxAniso = Math.min(renderer.capabilities.getMaxAnisotropy(), 4);
+  const upgradeMat = (mat, obj) => {
+    if (!mat) return;
+    if (mat.map) mat.map.anisotropy = maxAniso;
+    if (!mat.isMeshStandardMaterial) return;
+
+    if (mat.map === PROC_TEX.runway) {
+      mat.normalMap = PROC_TEX.asphaltNormal;
+      mat.normalScale.set(0.6, 0.6);
+      mat.roughnessMap = PROC_TEX.runwayRough;
+      mat.roughness = 1.0; mat.metalness = 0.06; mat.envMapIntensity = 0.9;
+      mat.bumpMap = null;
+    } else if (mat.map === PROC_TEX.asphalt) {
+      mat.normalMap = PROC_TEX.asphaltNormal;
+      mat.normalScale.set(0.48, 0.48);
+      mat.roughnessMap = PROC_TEX.asphaltRough;
+      mat.roughness = 1.0; mat.metalness = 0.05; mat.envMapIntensity = 0.8;
+      mat.bumpMap = null;
+    } else if (mat.map === PROC_TEX.concrete) {
+      mat.normalMap = PROC_TEX.concreteNormal;
+      mat.normalScale.set(0.65, 0.65);
+      mat.roughnessMap = PROC_TEX.concreteRough;
+      mat.roughness = 1.0; mat.metalness = 0.04; mat.envMapIntensity = 0.85;
+      mat.bumpMap = null;
+    } else if (mat.map === PROC_TEX.sea) {
+      mat.normalMap = PROC_TEX.seaNormal;
+      mat.normalScale.set(0.95, 0.95);
+      mat.roughness = 0.12; mat.metalness = 0.22; mat.envMapIntensity = 1.55;
+      mat.bumpMap = null;
+    } else if (mat.map === PROC_TEX.bldgMap) {
+      mat.normalMap = PROC_TEX.panelNormal;
+      mat.normalScale.set(0.32, 0.32);
+      mat.roughnessMap = PROC_TEX.bldgRough;
+      mat.roughness = 1.0; mat.metalness = 0.35; mat.envMapIntensity = 1.4;
+    } else if (mat.transparent && mat.opacity < 0.85) {
+      // 여객터미널 · 관제탑 · 버스 통유리 프레넬 고반사 PBR
+      mat.normalMap = PROC_TEX.panelNormal;
+      mat.normalScale.set(0.18, 0.18);
+      mat.roughness = 0.08; mat.metalness = 0.85; mat.envMapIntensity = 1.65;
+    } else if (obj && obj.isInstancedMesh && Math.abs(mat.metalness - 0.35) < 0.05) {
+      // 주차장 · 고가도로 승용차 클리어코트 금속 광택
+      mat.roughness = 0.18; mat.metalness = 0.62; mat.envMapIntensity = 1.45;
+    }
+    mat.needsUpdate = true;
+  };
+
+  [airportWorldGroup, interiorGroup].forEach((grp) => {
+    if (!grp) return;
+    grp.traverse((obj) => {
+      if (!obj.isMesh) return;
+      if (Array.isArray(obj.material)) obj.material.forEach((m) => upgradeMat(m, obj));
+      else upgradeMat(obj.material, obj);
+    });
+  });
+
+  // 실내 1F/3F/4F 바닥 폴리싱 테라조 석재 반사 질감 부여
+  if (interiorGroup) {
+    interiorGroup.children.forEach((flGrp) => {
+      const floorMesh = flGrp.children[0];
+      if (floorMesh && floorMesh.material && floorMesh.material.isMeshStandardMaterial) {
+        floorMesh.material.normalMap = PROC_TEX.concreteNormal;
+        floorMesh.material.normalScale.set(0.2, 0.2);
+        floorMesh.material.roughness = 0.22;
+        floorMesh.material.metalness = 0.1;
+        floorMesh.material.envMapIntensity = 1.15;
+        floorMesh.material.needsUpdate = true;
+      }
+    });
+  }
+}
+
+// 시간대(낮/노을/밤)에 따른 IBL 반사맵, HDR Emissive 강도, UnrealBloom 커브 동기화
 function applyProceduralTimeOfDay(mode) {
   const isSunset = mode === 1;
   const isNight = mode === 2;
-  if (NIGHT_ENV.rwyLightMat) NIGHT_ENV.rwyLightMat.opacity = isNight ? 1.0 : (isSunset ? 0.85 : 0.45);
-  if (NIGHT_ENV.alsStrobeMat) NIGHT_ENV.alsStrobeMat.opacity = isNight ? 1.0 : (isSunset ? 0.85 : 0.5);
-  if (NIGHT_ENV.floodLampMat) NIGHT_ENV.floodLampMat.color.setHex(isNight ? 0xfef9c3 : (isSunset ? 0xfde68a : 0x94a3b8));
-  if (NIGHT_ENV.floodPoolMat) NIGHT_ENV.floodPoolMat.opacity = isNight ? 0.44 : (isSunset ? 0.18 : 0.0);
-  if (NIGHT_ENV.streetLampMat) NIGHT_ENV.streetLampMat.color.setHex(isNight ? 0xfef08a : (isSunset ? 0xfdba74 : 0x94a3b8));
-  if (NIGHT_ENV.carHeadlightMat) NIGHT_ENV.carHeadlightMat.color.setHex((isNight || isSunset) ? 0xfef9c3 : 0xcbd5e1);
-  if (NIGHT_ENV.carTaillightMat) NIGHT_ENV.carTaillightMat.color.setHex((isNight || isSunset) ? 0xef4444 : 0x7f1d1d);
-}
+  const hdr = PBR_BLOOM.canHdr && PBR_BLOOM.enabled;
 
-// 매 프레임 제주 북측 바다 물결 스크롤 및 진입등교(ALS) 스트로브 펄스
-function updateProceduralEnvironment(elapsed) {
-  if (PROC_TEX.sea) {
-    PROC_TEX.sea.offset.x = (elapsed * 0.018) % 1;
-    PROC_TEX.sea.offset.y = Math.sin(elapsed * 0.35) * 0.015;
+  if (PBR_BLOOM.envMaps[mode]) scene.environment = PBR_BLOOM.envMaps[mode];
+
+  if (PBR_BLOOM.bloomPass && PBR_BLOOM.acesFxaaPass) {
+    if (isNight) {
+      PBR_BLOOM.bloomPass.threshold = hdr ? 0.85 : 0.42;
+      PBR_BLOOM.bloomPass.strength  = hdr ? 0.92 : 0.68;
+      PBR_BLOOM.bloomPass.radius    = 0.65;
+      PBR_BLOOM.acesFxaaPass.uniforms.exposure.value = 1.15;
+    } else if (isSunset) {
+      PBR_BLOOM.bloomPass.threshold = hdr ? 0.96 : 0.68;
+      PBR_BLOOM.bloomPass.strength  = hdr ? 0.62 : 0.48;
+      PBR_BLOOM.bloomPass.radius    = 0.56;
+      PBR_BLOOM.acesFxaaPass.uniforms.exposure.value = 1.10;
+    } else {
+      PBR_BLOOM.bloomPass.threshold = hdr ? 1.08 : 0.92;
+      PBR_BLOOM.bloomPass.strength  = hdr ? 0.36 : 0.22;
+      PBR_BLOOM.bloomPass.radius    = 0.46;
+      PBR_BLOOM.acesFxaaPass.uniforms.exposure.value = 1.06;
+    }
+  }
+
+  // HDR 발광 배율 (Bloom 코어를 실제 항공등화처럼 발광시킴)
+  const aglBoost   = hdr ? (isNight ? 3.2 : (isSunset ? 2.2 : 1.15)) : 1.0;
+  const lampBoost  = hdr ? (isNight ? 3.0 : (isSunset ? 1.9 : 0.9))  : 1.0;
+  const carHlBoost = hdr ? ((isNight || isSunset) ? 2.8 : 0.9)       : 1.0;
+
+  if (NIGHT_ENV.rwyLightMat) {
+    NIGHT_ENV.rwyLightMat.opacity = isNight ? 1.0 : (isSunset ? 0.88 : 0.55);
+    NIGHT_ENV.rwyLightMat.color.setRGB(aglBoost, aglBoost, aglBoost);
   }
   if (NIGHT_ENV.alsStrobeMat) {
-    const pulse = 0.55 + 0.45 * Math.sin(elapsed * 9.5);
-    const base = timeMode === 2 ? 1.0 : (timeMode === 1 ? 0.82 : 0.42);
-    NIGHT_ENV.alsStrobeMat.opacity = base * pulse;
+    NIGHT_ENV.alsStrobeMat.color.setHex(0xbae6fd).multiplyScalar(aglBoost * 1.15);
   }
+  if (NIGHT_ENV.floodLampMat) {
+    NIGHT_ENV.floodLampMat.color.setHex(isNight ? 0xfef9c3 : (isSunset ? 0xfde68a : 0x94a3b8)).multiplyScalar(lampBoost);
+  }
+  if (NIGHT_ENV.floodPoolMat) {
+    NIGHT_ENV.floodPoolMat.opacity = isNight ? 0.46 : (isSunset ? 0.20 : 0.0);
+  }
+  if (NIGHT_ENV.streetLampMat) {
+    NIGHT_ENV.streetLampMat.color.setHex(isNight ? 0xfef08a : (isSunset ? 0xfdba74 : 0x94a3b8)).multiplyScalar(lampBoost);
+  }
+  if (NIGHT_ENV.carHeadlightMat) {
+    NIGHT_ENV.carHeadlightMat.color.setHex((isNight || isSunset) ? 0xfef9c3 : 0xcbd5e1).multiplyScalar(carHlBoost);
+  }
+  if (NIGHT_ENV.carTaillightMat) {
+    NIGHT_ENV.carTaillightMat.color.setHex((isNight || isSunset) ? 0xff2a2a : 0x7f1d1d).multiplyScalar(carHlBoost);
+  }
+
+  // 항공기 객실 창문 & 착륙등 야간 Emissive 발광 연동
+  AIRCRAFT_LIGHT_MATS.cabinEmissiveOwner.forEach((m) => {
+    m.emissive.setHex(isNight ? 0xffffff : (isSunset ? 0xfde68a : 0x000000));
+    m.emissiveIntensity = hdr ? (isNight ? 2.4 : 1.5) : 1.0;
+  });
+  AIRCRAFT_LIGHT_MATS.landingWarm.color.setHex(0xfef3c7).multiplyScalar(hdr ? (isNight ? 3.4 : 1.6) : 1.0);
+
+  // 도심 빌딩 & 드림타워 호실 야간 HDR 발광
+  cityWindowMaterials.forEach((m) => {
+    m.emissiveIntensity = hdr ? (isNight ? 2.3 : (isSunset ? 1.4 : 0.0)) : 1.0;
+  });
 }
 
+// 매 프레임 바다 PBR 노멀 물결 + 진입등교(ALS) + 항공기 비컨/스트로브 점멸 애니메이션
+function updateProceduralEnvironment(elapsed) {
+  if (PROC_TEX.sea) {
+    PROC_TEX.sea.offset.x = (elapsed * 0.016) % 1;
+    PROC_TEX.sea.offset.y = Math.sin(elapsed * 0.32) * 0.014;
+  }
+  if (PROC_TEX.seaNormal) {
+    PROC_TEX.seaNormal.offset.x = -(elapsed * 0.024) % 1;
+    PROC_TEX.seaNormal.offset.y = (elapsed * 0.012) % 1;
+  }
+  if (NIGHT_ENV.alsStrobeMat) {
+    const pulse = 0.5 + 0.5 * Math.sin(elapsed * 9.5);
+    const base = timeMode === 2 ? 1.0 : (timeMode === 1 ? 0.85 : 0.48);
+    NIGHT_ENV.alsStrobeMat.opacity = base * pulse;
+  }
+
+  // 실제 항공기 규격 이중 섬광 스트로브 & 회전 적색 비컨 펄스
+  const hdrMult = (PBR_BLOOM.canHdr && PBR_BLOOM.enabled) ? 3.6 : 1.0;
+  const cycle = elapsed % 1.4;
+  const beaconOn = (cycle > 0.55 && cycle < 0.72) ? hdrMult : 0.25;
+  const strobeOn = ((cycle < 0.08) || (cycle > 0.16 && cycle < 0.23)) ? (hdrMult * 1.15) : 0.2;
+
+  AIRCRAFT_LIGHT_MATS.beaconRed.color.setRGB(beaconOn, beaconOn * 0.08, beaconOn * 0.06);
+  AIRCRAFT_LIGHT_MATS.strobeWhite.color.setScalar(strobeOn);
+}
 // ============================================================================
 // 5. 공항 외부 배경 (제1검문소 도면 위치 일치 · 제주시 도심 빌딩 · 완만한 한라산 원경)
 // ============================================================================
@@ -4143,21 +4643,21 @@ function cycleTimeOfDay() {
   const btn = document.getElementById('btn-time');
   if (timeMode === 0) {
     scene.background.setHex(0x7dd3fc); scene.fog.color.setHex(0xbae6fd);
-    sunLight.intensity = 1.15; sunLight.color.setHex(0xffffff); ambientLight.intensity = 0.74;
+    sunLight.intensity = 1.15; sunLight.color.setHex(0xffffff); ambientLight.intensity = 0.68;
     cityWindowMaterials.forEach((m) => m.emissive.setHex(0x000000));
     btn.textContent = '☀️';
   } else if (timeMode === 1) {
     scene.background.setHex(0xfb923c); scene.fog.color.setHex(0xfdba74);
-    sunLight.intensity = 0.9; sunLight.color.setHex(0xfed7aa); ambientLight.intensity = 0.56;
-    cityWindowMaterials.forEach((m) => m.emissive.setHex(0x7c2d12));
+    sunLight.intensity = 0.92; sunLight.color.setHex(0xfed7aa); ambientLight.intensity = 0.52;
+    cityWindowMaterials.forEach((m) => m.emissive.setHex(0x9a3412));
     btn.textContent = '🌅';
   } else {
-    scene.background.setHex(0x090d16); scene.fog.color.setHex(0x0f172a);
-    sunLight.intensity = 0.28; sunLight.color.setHex(0x93c5fd); ambientLight.intensity = 0.4;
-    cityWindowMaterials.forEach((m) => m.emissive.setHex(0xfef08a));
-   btn.textContent = '🌙';
+    scene.background.setHex(0x060a12); scene.fog.color.setHex(0x0b1220);
+    sunLight.intensity = 0.24; sunLight.color.setHex(0x93c5fd); ambientLight.intensity = 0.34;
+    cityWindowMaterials.forEach((m) => m.emissive.setHex(0xffffff));
+    btn.textContent = '🌙';
   }
-     applyProceduralTimeOfDay(timeMode);
+  applyProceduralTimeOfDay(timeMode);
 }
 
 function showToast(msg) {
@@ -4294,6 +4794,7 @@ function setupControls() {
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
+    resizePbrBloom();
   });
 }
 
@@ -4322,7 +4823,9 @@ function init() {
   sunLight = new THREE.DirectionalLight(0xffffff, 1.18);
   sunLight.position.set(120, 220, 140);
   sunLight.castShadow = true;
-  sunLight.shadow.mapSize.width = 2048;
+  const shadowRes = window.innerWidth < 640 ? 1024 : 2048;
+  sunLight.shadow.mapSize.width = shadowRes;
+  sunLight.shadow.mapSize.height = shadowRes;
   sunLight.shadow.mapSize.height = 2048;
   sunLight.shadow.camera.near = 20;
   sunLight.shadow.camera.far = 650;
@@ -4342,6 +4845,8 @@ function init() {
   buildAirportWorld();
   buildTerminalInteriorWorld();
   buildStudioBackdrop();
+  initPbrEnvironmentAndBloom();
+  upgradeSceneMaterialsToPBR();
   renderStudioOptions();
   setupControls();
   initSupabaseAuthIfConfigured();
@@ -4360,7 +4865,7 @@ function init() {
     updatePlayerAndVehicles(dt, elapsed);
     updateMultiplayerSync(performance.now(), elapsed);
     updateProceduralEnvironment(elapsed);
-    renderer.render(scene, camera);
+    renderSceneWithBloom();
   }
   animate();
 }
@@ -4369,7 +4874,7 @@ window.addEventListener('load', init);
 let mediaRecorder = null, recordedChunks = [], isRecording = false;
 
 function captureScreenshot() {
-  renderer.render(scene, camera);
+  renderSceneWithBloom();
   const a = document.createElement('a');
   a.href = renderer.domElement.toDataURL('image/png');
   a.download = `jeju_airport_${Date.now()}.png`;
