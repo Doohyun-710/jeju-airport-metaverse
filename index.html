@@ -5,12 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <title>제주국제공항 3D 메타버스 (제62차 ㄱ자 주기장요도 1:1 정밀반영)</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script> 
 <script src="https://unpkg.com/mqtt@5.3.5/dist/mqtt.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -381,7 +375,6 @@
     <button class="hud-btn" onclick="openStandFinder()">🔢<span class="lbl-desktop"> 번호이동</span></button>
     <button class="hud-btn active" id="btn-stand-toggle" onclick="toggleStandLabels()">🏷️<span class="lbl-desktop"> 라벨</span></button>
     <button class="hud-btn" id="btn-time" onclick="cycleTimeOfDay()">☀️</button>
-    <button class="hud-btn active" id="btn-bloom" onclick="toggleBloomEffect()" title="Emissive Bloom 효과">✨</button>
     <button class="hud-btn" onclick="toggleMenuDrawer()">📋 메뉴</button>
   </div>
 </div>
@@ -2200,101 +2193,12 @@ function buildProceduralAirfieldInstances(targetGroup) {
   );
 }
 
-// ============================================================================
-// [PBR IBL 환경반사 + HDR Selective UnrealBloom + ACES/FXAA 파이프라인]
-// ============================================================================
-const PBR_BLOOM = {
-  enabled: true,
-  canHdr: false,
-  composer: null,
-  bloomPass: null,
-  acesFxaaPass: null,
+const PBR_ENV = {
   envMaps: [null, null, null]
-};
-
-const ACESAndFxaaShader = {
-  uniforms: {
-    tDiffuse: { value: null },
-    resolution: { value: new THREE.Vector2(1 / 1280, 1 / 720) },
-    exposure: { value: 1.08 }
-  },
-  vertexShader: `
-    varying vec2 vUv;
-    void main() {
-      vUv = uv;
-      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-    }
-  `,
-  fragmentShader: `
-    uniform sampler2D tDiffuse;
-    uniform vec2 resolution;
-    uniform float exposure;
-    varying vec2 vUv;
-
-    vec3 RRTAndODTFit(vec3 v) {
-      vec3 a = v * (v + 0.0245786) - 0.000090537;
-      vec3 b = v * (0.983729 * v + 0.4329510) + 0.238081;
-      return a / b;
-    }
-
-    vec3 applyACES(vec3 color, float expVal) {
-      mat3 inMat = mat3(
-        0.59719, 0.07600, 0.02840,
-        0.35458, 0.90834, 0.13383,
-        0.04823, 0.01566, 0.83777
-      );
-      mat3 outMat = mat3(
-         1.60475, -0.10208, -0.00327,
-        -0.53108,  1.10813, -0.07276,
-        -0.07367, -0.00605,  1.07602
-      );
-      color *= expVal / 0.6;
-      color = inMat * color;
-      color = RRTAndODTFit(color);
-      color = outMat * color;
-      return clamp(color, 0.0, 1.0);
-    }
-
-    float luma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
-
-    void main() {
-      vec3 tmM  = applyACES(texture2D(tDiffuse, vUv).rgb, exposure);
-      vec3 tmNW = applyACES(texture2D(tDiffuse, vUv + vec2(-1.0, -1.0) * resolution).rgb, exposure);
-      vec3 tmNE = applyACES(texture2D(tDiffuse, vUv + vec2( 1.0, -1.0) * resolution).rgb, exposure);
-      vec3 tmSW = applyACES(texture2D(tDiffuse, vUv + vec2(-1.0,  1.0) * resolution).rgb, exposure);
-      vec3 tmSE = applyACES(texture2D(tDiffuse, vUv + vec2( 1.0,  1.0) * resolution).rgb, exposure);
-
-      float lM = luma(tmM), lNW = luma(tmNW), lNE = luma(tmNE), lSW = luma(tmSW), lSE = luma(tmSE);
-      float lMin = min(lM, min(min(lNW, lNE), min(lSW, lSE)));
-      float lMax = max(lM, max(max(lNW, lNE), max(lSW, lSE)));
-
-      if ((lMax - lMin) < max(0.0312, lMax * 0.125)) {
-        gl_FragColor = vec4(tmM, 1.0);
-        return;
-      }
-
-      vec2 dir = vec2(-((lNW + lNE) - (lSW + lSE)), ((lNW + lSW) - (lNE + lSE)));
-      float dirReduce = max((lNW + lNE + lSW + lSE) * 0.03125, 0.0078125);
-      float rcpDirMin = 1.0 / (min(abs(dir.x), abs(dir.y)) + dirReduce);
-      dir = clamp(dir * rcpDirMin, vec2(-6.0), vec2(6.0)) * resolution;
-
-      vec3 rgbA = 0.5 * (
-        applyACES(texture2D(tDiffuse, vUv + dir * (1.0 / 3.0 - 0.5)).rgb, exposure) +
-        applyACES(texture2D(tDiffuse, vUv + dir * (2.0 / 3.0 - 0.5)).rgb, exposure)
-      );
-      vec3 rgbB = rgbA * 0.5 + 0.25 * (
-        applyACES(texture2D(tDiffuse, vUv + dir * -0.5).rgb, exposure) +
-        applyACES(texture2D(tDiffuse, vUv + dir *  0.5).rgb, exposure)
-      );
-      float lB = luma(rgbB);
-      gl_FragColor = vec4((lB < lMin || lB > lMax) ? rgbA : rgbB, 1.0);
-    }
-  `
 };
 
 function buildPmremEnvMap(pmrem, topHex, horizonHex, groundHex, sunHex, sunY) {
   const envScene = new THREE.Scene();
-  // PMREMGenerator.fromScene 기본 far=100 내부(반경 42)에 스카이·수평선·태양광 반사판 배치
   const skyDome = new THREE.Mesh(
     new THREE.SphereGeometry(42, 24, 16),
     new THREE.MeshBasicMaterial({ color: topHex, side: THREE.BackSide })
@@ -2309,93 +2213,25 @@ function buildPmremEnvMap(pmrem, topHex, horizonHex, groundHex, sunHex, sunY) {
   );
   const sunDisc = new THREE.Mesh(
     new THREE.SphereGeometry(4.2, 12, 12),
-    new THREE.MeshBasicMaterial({ color: new THREE.Color(sunHex).multiplyScalar(2.4) })
+    new THREE.MeshBasicMaterial({ color: sunHex })
   );
   sunDisc.position.set(18, sunY, 16);
   envScene.add(skyDome, horizonRing, groundHem, sunDisc);
   return pmrem.fromScene(envScene, 0.035).texture;
 }
 
-function initPbrEnvironmentAndBloom() {
-  // 1) 낮 / 노을 / 밤 IBL 환경반사맵 3종 사전 캐싱 (금속·유리·동체 실시간 반사)
+function initPbrEnvironment() {
   const pmrem = new THREE.PMREMGenerator(renderer);
   pmrem.compileCubemapShader();
-  PBR_BLOOM.envMaps[0] = buildPmremEnvMap(pmrem, 0x38bdf8, 0xe0f2fe, 0x475569, 0xffffff, 26);
-  PBR_BLOOM.envMaps[1] = buildPmremEnvMap(pmrem, 0x7c2d12, 0xfb923c, 0x334155, 0xfef08a, 8);
-  PBR_BLOOM.envMaps[2] = buildPmremEnvMap(pmrem, 0x050914, 0x0f172a, 0x1e293b, 0x38bdf8, 22);
+  PBR_ENV.envMaps[0] = buildPmremEnvMap(pmrem, 0x38bdf8, 0xe0f2fe, 0x475569, 0xffffff, 26);
+  PBR_ENV.envMaps[1] = buildPmremEnvMap(pmrem, 0x7c2d12, 0xfb923c, 0x334155, 0xfef08a, 8);
+  PBR_ENV.envMaps[2] = buildPmremEnvMap(pmrem, 0x050914, 0x0f172a, 0x1e293b, 0x38bdf8, 22);
   pmrem.dispose();
-  scene.environment = PBR_BLOOM.envMaps[0];
-
-  // 2) 하프 해상도 HDR Selective UnrealBloomPass 초기화 (렉 방지 최적화)
-  if (!THREE.EffectComposer || !THREE.UnrealBloomPass) return;
-
-  const isMobile = window.innerWidth < 640;
-  const pr = Math.min(window.devicePixelRatio, isMobile ? 1.25 : 1.5);
-  const w = Math.floor(window.innerWidth * pr);
-  const h = Math.floor(window.innerHeight * pr);
-
-  PBR_BLOOM.canHdr = !!(renderer.capabilities.isWebGL2 && renderer.extensions.get('EXT_color_buffer_float'));
-  const compRT = new THREE.WebGLRenderTarget(w, h, {
-    minFilter: THREE.LinearFilter,
-    magFilter: THREE.LinearFilter,
-    format: THREE.RGBAFormat,
-    type: PBR_BLOOM.canHdr ? THREE.HalfFloatType : THREE.UnsignedByteType
-  });
-
-  const composer = new THREE.EffectComposer(renderer, compRT);
-  composer.setPixelRatio(pr);
-  composer.setSize(window.innerWidth, window.innerHeight);
-
-  const renderPass = new THREE.RenderPass(scene, camera);
-  const bloomPass = new THREE.UnrealBloomPass(
-    new THREE.Vector2(Math.max(128, w >> 1), Math.max(128, h >> 1)),
-    0.38, // strength
-    0.52, // radius
-    PBR_BLOOM.canHdr ? 1.05 : 0.90 // HDR 임계값: 낮에 흰 비행기 번짐 원천 차단, 발광체만 Bloom
-  );
-
-  const acesFxaaPass = new THREE.ShaderPass(ACESAndFxaaShader);
-  acesFxaaPass.uniforms.resolution.value.set(1 / w, 1 / h);
-  acesFxaaPass.uniforms.exposure.value = 1.08;
-
-  composer.addPass(renderPass);
-  composer.addPass(bloomPass);
-  composer.addPass(acesFxaaPass);
-
-  PBR_BLOOM.composer = composer;
-  PBR_BLOOM.bloomPass = bloomPass;
-  PBR_BLOOM.acesFxaaPass = acesFxaaPass;
+  scene.environment = PBR_ENV.envMaps[0];
   applyProceduralTimeOfDay(timeMode);
 }
 
-function resizePbrBloom() {
-  if (!PBR_BLOOM.composer) return;
-  const isMobile = window.innerWidth < 640;
-  const pr = Math.min(window.devicePixelRatio, isMobile ? 1.25 : 1.5);
-  const w = Math.max(2, Math.floor(window.innerWidth * pr));
-  const h = Math.max(2, Math.floor(window.innerHeight * pr));
-  PBR_BLOOM.composer.setPixelRatio(pr);
-  PBR_BLOOM.composer.setSize(window.innerWidth, window.innerHeight);
-  PBR_BLOOM.bloomPass.resolution.set(w >> 1, h >> 1);
-  PBR_BLOOM.acesFxaaPass.uniforms.resolution.value.set(1 / w, 1 / h);
-}
-
-function toggleBloomEffect() {
-  PBR_BLOOM.enabled = !PBR_BLOOM.enabled;
-  const btn = document.getElementById('btn-bloom');
-  if (btn) btn.classList.toggle('active', PBR_BLOOM.enabled);
-  showToast(PBR_BLOOM.enabled ? '✨ PBR & Emissive Bloom 활성화' : '⚡ 경량 렌더링 모드 (Bloom OFF)');
-}
-
-function renderSceneWithBloom() {
-  if (!inStudio && PBR_BLOOM.enabled && PBR_BLOOM.composer) {
-    PBR_BLOOM.composer.render();
-  } else {
-    renderer.render(scene, camera);
-  }
-}
-
-// 씬 내 도로/활주로/계류장/바다/커튼월유리/차량 재질에 PBR NormalMap & RoughnessMap 자동 바인딩
+// 도로·활주로·계류장·바다·유리·차량 재질에 PBR NormalMap & RoughnessMap 바인딩 (단일 렌더 패스)
 function upgradeSceneMaterialsToPBR() {
   const maxAniso = Math.min(renderer.capabilities.getMaxAnisotropy(), 4);
   const upgradeMat = (mat, obj) => {
@@ -2432,12 +2268,10 @@ function upgradeSceneMaterialsToPBR() {
       mat.roughnessMap = PROC_TEX.bldgRough;
       mat.roughness = 1.0; mat.metalness = 0.35; mat.envMapIntensity = 1.4;
     } else if (mat.transparent && mat.opacity < 0.85) {
-      // 여객터미널 · 관제탑 · 버스 통유리 프레넬 고반사 PBR
       mat.normalMap = PROC_TEX.panelNormal;
       mat.normalScale.set(0.18, 0.18);
       mat.roughness = 0.08; mat.metalness = 0.85; mat.envMapIntensity = 1.65;
     } else if (obj && obj.isInstancedMesh && Math.abs(mat.metalness - 0.35) < 0.05) {
-      // 주차장 · 고가도로 승용차 클리어코트 금속 광택
       mat.roughness = 0.18; mat.metalness = 0.62; mat.envMapIntensity = 1.45;
     }
     mat.needsUpdate = true;
@@ -2452,7 +2286,6 @@ function upgradeSceneMaterialsToPBR() {
     });
   });
 
-  // 실내 1F/3F/4F 바닥 폴리싱 테라조 석재 반사 질감 부여
   if (interiorGroup) {
     interiorGroup.children.forEach((flGrp) => {
       const floorMesh = flGrp.children[0];
@@ -2468,75 +2301,49 @@ function upgradeSceneMaterialsToPBR() {
   }
 }
 
-// 시간대(낮/노을/밤)에 따른 IBL 반사맵, HDR Emissive 강도, UnrealBloom 커브 동기화
+// 시간대(낮/노을/밤)에 따른 IBL 반사맵 & 자체 발광(Emissive) 강도 동기화
 function applyProceduralTimeOfDay(mode) {
   const isSunset = mode === 1;
   const isNight = mode === 2;
-  const hdr = PBR_BLOOM.canHdr && PBR_BLOOM.enabled;
 
-  if (PBR_BLOOM.envMaps[mode]) scene.environment = PBR_BLOOM.envMaps[mode];
-
-  if (PBR_BLOOM.bloomPass && PBR_BLOOM.acesFxaaPass) {
-    if (isNight) {
-      PBR_BLOOM.bloomPass.threshold = hdr ? 0.85 : 0.42;
-      PBR_BLOOM.bloomPass.strength  = hdr ? 0.92 : 0.68;
-      PBR_BLOOM.bloomPass.radius    = 0.65;
-      PBR_BLOOM.acesFxaaPass.uniforms.exposure.value = 1.15;
-    } else if (isSunset) {
-      PBR_BLOOM.bloomPass.threshold = hdr ? 0.96 : 0.68;
-      PBR_BLOOM.bloomPass.strength  = hdr ? 0.62 : 0.48;
-      PBR_BLOOM.bloomPass.radius    = 0.56;
-      PBR_BLOOM.acesFxaaPass.uniforms.exposure.value = 1.10;
-    } else {
-      PBR_BLOOM.bloomPass.threshold = hdr ? 1.08 : 0.92;
-      PBR_BLOOM.bloomPass.strength  = hdr ? 0.36 : 0.22;
-      PBR_BLOOM.bloomPass.radius    = 0.46;
-      PBR_BLOOM.acesFxaaPass.uniforms.exposure.value = 1.06;
-    }
-  }
-
-  // HDR 발광 배율 (Bloom 코어를 실제 항공등화처럼 발광시킴)
-  const aglBoost   = hdr ? (isNight ? 3.2 : (isSunset ? 2.2 : 1.15)) : 1.0;
-  const lampBoost  = hdr ? (isNight ? 3.0 : (isSunset ? 1.9 : 0.9))  : 1.0;
-  const carHlBoost = hdr ? ((isNight || isSunset) ? 2.8 : 0.9)       : 1.0;
+  if (PBR_ENV.envMaps[mode]) scene.environment = PBR_ENV.envMaps[mode];
+  renderer.toneMappingExposure = isNight ? 1.18 : (isSunset ? 1.12 : 1.08);
 
   if (NIGHT_ENV.rwyLightMat) {
-    NIGHT_ENV.rwyLightMat.opacity = isNight ? 1.0 : (isSunset ? 0.88 : 0.55);
-    NIGHT_ENV.rwyLightMat.color.setRGB(aglBoost, aglBoost, aglBoost);
+    NIGHT_ENV.rwyLightMat.opacity = isNight ? 1.0 : (isSunset ? 0.88 : 0.5);
+    const b = isNight ? 1.6 : (isSunset ? 1.25 : 1.0);
+    NIGHT_ENV.rwyLightMat.color.setRGB(b, b, b);
   }
   if (NIGHT_ENV.alsStrobeMat) {
-    NIGHT_ENV.alsStrobeMat.color.setHex(0xbae6fd).multiplyScalar(aglBoost * 1.15);
+    NIGHT_ENV.alsStrobeMat.color.setHex(0xe0f2fe).multiplyScalar(isNight ? 1.8 : 1.1);
   }
   if (NIGHT_ENV.floodLampMat) {
-    NIGHT_ENV.floodLampMat.color.setHex(isNight ? 0xfef9c3 : (isSunset ? 0xfde68a : 0x94a3b8)).multiplyScalar(lampBoost);
+    NIGHT_ENV.floodLampMat.color.setHex(isNight ? 0xfef9c3 : (isSunset ? 0xfde68a : 0x94a3b8)).multiplyScalar(isNight ? 1.8 : 1.0);
   }
   if (NIGHT_ENV.floodPoolMat) {
-    NIGHT_ENV.floodPoolMat.opacity = isNight ? 0.46 : (isSunset ? 0.20 : 0.0);
+    NIGHT_ENV.floodPoolMat.opacity = isNight ? 0.48 : (isSunset ? 0.20 : 0.0);
   }
   if (NIGHT_ENV.streetLampMat) {
-    NIGHT_ENV.streetLampMat.color.setHex(isNight ? 0xfef08a : (isSunset ? 0xfdba74 : 0x94a3b8)).multiplyScalar(lampBoost);
+    NIGHT_ENV.streetLampMat.color.setHex(isNight ? 0xfef08a : (isSunset ? 0xfdba74 : 0x94a3b8)).multiplyScalar(isNight ? 1.7 : 1.0);
   }
   if (NIGHT_ENV.carHeadlightMat) {
-    NIGHT_ENV.carHeadlightMat.color.setHex((isNight || isSunset) ? 0xfef9c3 : 0xcbd5e1).multiplyScalar(carHlBoost);
+    NIGHT_ENV.carHeadlightMat.color.setHex((isNight || isSunset) ? 0xfef9c3 : 0xcbd5e1).multiplyScalar((isNight || isSunset) ? 1.7 : 1.0);
   }
   if (NIGHT_ENV.carTaillightMat) {
-    NIGHT_ENV.carTaillightMat.color.setHex((isNight || isSunset) ? 0xff2a2a : 0x7f1d1d).multiplyScalar(carHlBoost);
+    NIGHT_ENV.carTaillightMat.color.setHex((isNight || isSunset) ? 0xff3333 : 0x7f1d1d).multiplyScalar((isNight || isSunset) ? 1.6 : 1.0);
   }
 
-  // 항공기 객실 창문 & 착륙등 야간 Emissive 발광 연동
   AIRCRAFT_LIGHT_MATS.cabinEmissiveOwner.forEach((m) => {
     m.emissive.setHex(isNight ? 0xffffff : (isSunset ? 0xfde68a : 0x000000));
-    m.emissiveIntensity = hdr ? (isNight ? 2.4 : 1.5) : 1.0;
+    m.emissiveIntensity = isNight ? 1.6 : 1.1;
   });
-  AIRCRAFT_LIGHT_MATS.landingWarm.color.setHex(0xfef3c7).multiplyScalar(hdr ? (isNight ? 3.4 : 1.6) : 1.0);
+  AIRCRAFT_LIGHT_MATS.landingWarm.color.setHex(0xfef3c7).multiplyScalar(isNight ? 2.0 : 1.1);
 
-  // 도심 빌딩 & 드림타워 호실 야간 HDR 발광
   cityWindowMaterials.forEach((m) => {
-    m.emissiveIntensity = hdr ? (isNight ? 2.3 : (isSunset ? 1.4 : 0.0)) : 1.0;
+    m.emissiveIntensity = isNight ? 1.5 : (isSunset ? 1.0 : 0.0);
   });
 }
 
-// 매 프레임 바다 PBR 노멀 물결 + 진입등교(ALS) + 항공기 비컨/스트로브 점멸 애니메이션
 function updateProceduralEnvironment(elapsed) {
   if (PROC_TEX.sea) {
     PROC_TEX.sea.offset.x = (elapsed * 0.016) % 1;
@@ -2552,14 +2359,12 @@ function updateProceduralEnvironment(elapsed) {
     NIGHT_ENV.alsStrobeMat.opacity = base * pulse;
   }
 
-  // 실제 항공기 규격 이중 섬광 스트로브 & 회전 적색 비컨 펄스
-  const hdrMult = (PBR_BLOOM.canHdr && PBR_BLOOM.enabled) ? 3.6 : 1.0;
   const cycle = elapsed % 1.4;
-  const beaconOn = (cycle > 0.55 && cycle < 0.72) ? hdrMult : 0.25;
-  const strobeOn = ((cycle < 0.08) || (cycle > 0.16 && cycle < 0.23)) ? (hdrMult * 1.15) : 0.2;
+  const beaconOn = (cycle > 0.55 && cycle < 0.72) ? 2.2 : 0.25;
+  const strobeOn = ((cycle < 0.08) || (cycle > 0.16 && cycle < 0.23)) ? 2.4 : 0.2;
 
   AIRCRAFT_LIGHT_MATS.beaconRed.color.setRGB(beaconOn, beaconOn * 0.08, beaconOn * 0.06);
-  AIRCRAFT_LIGHT_MATS.strobeWhite.color.setScalar(strobeOn);
+  AIRCRAFT_LIGHT_MATS.strobeWhite.color.setRGB(strobeOn, strobeOn, strobeOn);
 }
 // ============================================================================
 // 5. 공항 외부 배경 (제1검문소 도면 위치 일치 · 제주시 도심 빌딩 · 완만한 한라산 원경)
@@ -4793,7 +4598,6 @@ function setupControls() {
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
-    resizePbrBloom();
   });
 }
 
@@ -4843,7 +4647,7 @@ function init() {
   buildAirportWorld();
   buildTerminalInteriorWorld();
   buildStudioBackdrop();
-  initPbrEnvironmentAndBloom();
+  initPbrEnvironment();
   upgradeSceneMaterialsToPBR();
   renderStudioOptions();
   setupControls();
@@ -4863,7 +4667,7 @@ function init() {
     updatePlayerAndVehicles(dt, elapsed);
     updateMultiplayerSync(performance.now(), elapsed);
     updateProceduralEnvironment(elapsed);
-    renderSceneWithBloom();
+    renderer.render(scene, camera);
   }
   animate();
 }
@@ -4872,7 +4676,7 @@ window.addEventListener('load', init);
 let mediaRecorder = null, recordedChunks = [], isRecording = false;
 
 function captureScreenshot() {
-  renderSceneWithBloom();
+  renderer.render(scene, camera);
   const a = document.createElement('a');
   a.href = renderer.domElement.toDataURL('image/png');
   a.download = `jeju_airport_${Date.now()}.png`;
