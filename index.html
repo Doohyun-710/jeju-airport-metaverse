@@ -1139,7 +1139,6 @@ function createEngineEmblemTexture(airline) {
   return new THREE.CanvasTexture(cv);
 }
 
-function buildDetailedAircraft(airline = 'KE', scale = 1.0) {
 const AIRCRAFT_ASSET_CACHE = {};
 const AIRCRAFT_LIGHT_MATS = {
   cabinEmissiveOwner: [],
@@ -1195,6 +1194,7 @@ function getCachedAircraftAssets(airline) {
       darkMat: new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.15, metalness: 0.55, envMapIntensity: 1.2 }),
       engineMat: new THREE.MeshStandardMaterial({ map: createEngineEmblemTexture(airline), roughness: 0.2, metalness: 0.22, envMapIntensity: 1.3 }),
       wingletMat: new THREE.MeshStandardMaterial({ color: isKE ? 0xf1f5f9 : 0xb5e600, roughness: 0.22, metalness: 0.18, envMapIntensity: 1.25 }),
+      vTailMat: new THREE.MeshStandardMaterial({ map: createTailLogoTexture(airline), roughness: 0.22, metalness: 0.15, envMapIntensity: 1.25 })
     };
   }
   return AIRCRAFT_ASSET_CACHE[airline];
@@ -1306,7 +1306,6 @@ function buildDetailedAircraft(airline = 'KE', scale = 1.0) {
     plane.add(wingGroup);
   });
 
-  const vTailMat = new THREE.MeshStandardMaterial({ map: createTailLogoTexture(airline), roughness: 0.26 });
   const finShape = new THREE.Shape();
   finShape.moveTo(8.6, 1.35);
   finShape.lineTo(13.9, 1.35);
