@@ -2521,11 +2521,6 @@ initProceduralTextures();
   mainRwy.rotation.x = -Math.PI / 2; mainRwy.position.set(0, 0.032, -155); mainRwy.receiveShadow = true;
   airportWorldGroup.add(mainRwy);
 
-  for (let x = -340; x <= 340; x += 20) {
-    const dash = new THREE.Mesh(new THREE.PlaneGeometry(10, 0.55), new THREE.MeshBasicMaterial({ color: 0xf8fafc }));
-    dash.rotation.x = -Math.PI / 2; dash.position.set(x, 0.05, -155);
-    airportWorldGroup.add(dash);
-  }
   const num07 = new THREE.Mesh(new THREE.PlaneGeometry(11, 9), new THREE.MeshBasicMaterial({ map: makeTextCanvasTexture('07', null, '#ffffff'), transparent: true }));
   num07.rotation.x = -Math.PI / 2; num07.rotation.z = -Math.PI / 2; num07.position.set(-362, 0.055, -155);
   const num25 = new THREE.Mesh(new THREE.PlaneGeometry(11, 9), new THREE.MeshBasicMaterial({ map: makeTextCanvasTexture('25', null, '#ffffff'), transparent: true }));
@@ -2702,13 +2697,7 @@ initProceduralTextures();
   landRoad.rotation.x = -Math.PI / 2; landRoad.position.set(-15, 0.03, 48); landRoad.receiveShadow = true;
   airportWorldGroup.add(landRoad);
   buildInstancedPalmTrees(airportWorldGroup);
-  for (let px = -90; px <= 42; px += 22) {
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.42, 6.0, 8), new THREE.MeshStandardMaterial({ color: 0x78350f }));
-    trunk.position.set(px, 3.0, 39);
-    const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(1.85, 0), new THREE.MeshStandardMaterial({ color: 0x15803d }));
-    crown.scale.y = 0.6; crown.position.set(px, 6.2, 39);
-    airportWorldGroup.add(trunk, crown);
-  }
+
 
   // 도면 바닥의 파란색 구역 워터마크 ('West Apron', 'East Apron', 'Cargo Apron') 그대로 표시!
   [
@@ -4167,9 +4156,8 @@ function cycleTimeOfDay() {
     sunLight.intensity = 0.28; sunLight.color.setHex(0x93c5fd); ambientLight.intensity = 0.4;
     cityWindowMaterials.forEach((m) => m.emissive.setHex(0xfef08a));
    btn.textContent = '🌙';
-     }
+  }
      applyProceduralTimeOfDay(timeMode);
-   }
 }
 
 function showToast(msg) {
